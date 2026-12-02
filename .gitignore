@@ -1,0 +1,26 @@
+# --- Dependencies (re-downloaded with `npm install`, never committed) ---
+node_modules/
+
+# --- Secrets: real keys live only on your machine and on Render/Vercel ---
+.env
+.env.*
+!.env.example
+
+# --- Build output (generated from source, so no need to store it) ---
+dist/
+build/
+coverage/
+
+# --- Logs ---
+*.log
+npm-debug.log*
+
+# --- OS / editor clutter ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Private study notes (for learning, not part of the project) ---
+study-notes/
