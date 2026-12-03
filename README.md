@@ -1,6 +1,6 @@
 # Text-to-Learn
 
-> Type any topic. Get a complete, structured online course: modules, lessons, quizzes, videos, and more.
+> Study the topics you're weak in: Text-to-Learn asks you questions, finds what to focus on, and breaks a huge topic into small, easy lessons. With an exam coming up, it plans what to study and when.
 
 **Status:** 🚧 In development (Week 1: design and setup). Live demo link coming in Week 2.
 
@@ -11,6 +11,8 @@
 - **Saved courses:** log in with Auth0 and come back to your courses any time.
 - **Hinglish audio:** listen to a lesson explained in Hinglish.
 - **PDF export:** download a lesson to read offline.
+- **Teach it back:** explain a lesson in your own words and see what you got right, missed, or got wrong.
+- **Exam Planner:** add your syllabus, material and exam date, and get an honest study timetable.
 
 ## Tech stack
 
@@ -36,7 +38,9 @@ text-to-learn/
 
 ## Design docs
 
-Coming this week in [`docs/`](docs/).
+- [Requirements](docs/requirements.md)
+
+More documents are coming this week in [`docs/`](docs/).
 
 ## Getting started
 
@@ -50,5 +54,7 @@ Setup instructions will be added once the app code exists.
 - [ ] Week 4: AI course generation
 - [ ] Weeks 5–6: course and lesson screens
 - [ ] Week 7: videos, PDF export, Hinglish audio
-- [ ] Week 8: extras and polish
-- [ ] Week 9: final docs and demo video
+- [ ] Week 8: Teach it back
+- [ ] Weeks 9–10: Exam Planner
+- [ ] Week 11: polish and stretch features
+- [ ] Week 12: final docs and demo video
