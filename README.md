@@ -39,6 +39,7 @@ text-to-learn/
 ## Design docs
 
 - [Requirements](docs/requirements.md)
+- [Architecture](docs/architecture.md)
 
 More documents are coming this week in [`docs/`](docs/).
 
