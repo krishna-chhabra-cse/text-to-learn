@@ -1,0 +1,11 @@
+.env
+.env.*
+*.sqlite*
+.release
+study-notes
+docs
+test-results
+*.spec.mjs
+*.test.mjs
+client/dist
+node_modules

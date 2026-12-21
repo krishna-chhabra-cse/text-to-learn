@@ -1,61 +1,49 @@
-# Text-to-Learn
+# Learnova | Text-to-Learn
 
-> Study the topics you're weak in: Text-to-Learn asks you questions, finds what to focus on, and breaks a huge topic into small, easy lessons. With an exam coming up, it plans what to study and when.
+[Open Learnova](https://learnova-aztask.vercel.app)
 
-**Status:** 🚧 In development (Week 1: design and setup). Live demo link coming in Week 2.
+Guests can read the React Hooks sample. Choose **Continue with Google**, **Create account** or **Sign in** to build and save study materials. Auth0 manages identity. The server checks the session and course ownership before serving private content.
 
-## What it does (planned)
+## Study tools
 
-- **Prompt to course:** enter a topic like "Intro to React Hooks" and get a course title, description, and 3–6 modules with 3–5 lessons each.
-- **Rich lessons:** objectives, key topics, explanations, code examples, a related YouTube video, and a 4–5 question quiz with explanations.
-- **Saved courses:** log in with Auth0 and come back to your courses any time.
-- **Hinglish audio:** listen to a lesson explained in Hinglish.
-- **PDF export:** download a lesson to read offline.
-- **Teach it back:** explain a lesson in your own words and see what you got right, missed, or got wrong.
-- **Exam Planner:** add your syllabus, material and exam date, and get an honest study timetable.
+- Generate a nine-lesson course from a topic with Gemini.
+- Test recall with quizzes, review missed concepts and explain a lesson to the AI tutor.
+- Listen in Hinglish, print a lesson or build an exam plan.
+- Earn XP, track a streak and unlock module challenges.
 
-## Tech stack
+## Local development
 
-| Part | Tools |
-|---|---|
-| Frontend | React, Vite, React Router, Tailwind CSS |
-| Backend | Node.js, Express, Zod (validation) |
-| Database | MongoDB Atlas with Mongoose |
-| Auth | Auth0 (JWT access tokens) |
-| AI | Google Gemini (text, translation, text-to-speech) |
-| Videos | YouTube Data API v3 (called from the backend only) |
-| Quality | ESLint, Prettier, Vitest, GitHub Actions CI |
-| Hosting | Vercel (frontend), Render (backend) |
+Use Node 24 and Edge. Run `npm ci`, copy `.env.example` to `.env` if missing, and configure Auth0 below. Run `npm run build` and `npm start`. Open http://127.0.0.1:48126. Without Auth0 only the sample is available. Rebuild after editing the React source in client/. The server entry is server.mjs and the account middleware is accounts.mjs.
 
-## Project structure
+Run `node --test accounts.test.mjs` and, with the server running, `npx playwright test guest.spec.mjs learnova.spec.mjs`. Member UI tests use simulated accounts. Live provider tests need an authenticated browser and may use credits.
 
-```
-text-to-learn/
-├── client/   # React frontend (deployed to Vercel)   - coming in Week 2
-├── server/   # Express backend (deployed to Render)  - coming in Week 2
-└── docs/     # Requirements, architecture, data model, API contract, decisions
-```
+## Production
 
-## Design docs
+Vercel serves the built page and api/index.js. Configure APP_ORIGIN with the production HTTPS origin, a separate SESSION_SECRET, the provider variables and MONGODB_URI in Vercel. Register /callback and / on that origin in Auth0 and enable Google OAuth2 for the application. Signed-in courses and progress use Atlas. Serverless quiz and audio caches only last for the lifetime of the instance. Requests are limited per account and globally each UTC day.
 
-- [Requirements](docs/requirements.md)
-- [Architecture](docs/architecture.md)
+### Gemini setup
 
-More documents are coming this week in [`docs/`](docs/).
+Copy `.env.example` to `.env` if missing. Paste your Google AI Studio key after `GEMINI_API_KEY=` and save. Refresh the dashboard. The server reads the file on each request. System environment variables take priority. Key detection checks presence only. Generate a new course to verify access. Keep the key private and never prefix it with VITE_.
 
-## Getting started
+### Lesson quizzes
 
-Setup instructions will be added once the app code exists.
+Start quiz sends the selected lesson and topic to Gemini on first use. SQLite caches four questions per lesson. Review next shows missed concepts from the latest completed attempt in this browser. Retry uses the same questions. Set LIVE_QUIZ=1 to include the optional integration test with the saved What is Machine Learning? lesson.
 
-## Roadmap
+### Teach it back
 
-- [ ] Week 1: design and setup
-- [ ] Week 2: basic app deployed (first live link)
-- [ ] Week 3: login and database
-- [ ] Week 4: AI course generation
-- [ ] Weeks 5–6: course and lesson screens
-- [ ] Week 7: videos, PDF export, Hinglish audio
-- [ ] Week 8: Teach it back
-- [ ] Weeks 9–10: Exam Planner
-- [ ] Week 11: polish and stretch features
-- [ ] Week 12: final docs and demo video
+Get AI feedback sends the lesson and your explanation (up to 2,000 characters) to Google Gemini. Learnova keeps feedback in the current lesson view only. Check keywords runs locally. The optional LIVE_QUIZ tests also exercise the AI tutor.
+
+### Hinglish audio
+
+Set ELEVENLABS_API_KEY in .env and optionally ELEVENLABS_VOICE_ID. Listen in Hinglish sends the lesson to Gemini and the resulting script to ElevenLabs. Gemini Flash Latest is used if the configured model returns 404 or 503. SQLite stores transcripts and MP3s per lesson and voice. LIVE_AUDIO=1 enables a browser playback test using the saved machine learning course and may use credits.
+
+## Account setup for local Learnova
+
+Use the built app at http://127.0.0.1:48126 for sign-in. The Vite preview is for UI development only.
+
+1. In https://manage.auth0.com create a Regular Web Application. Set Allowed Callback URLs to http://127.0.0.1:48126/callback and Allowed Logout URLs to http://127.0.0.1:48126/ . Save both.
+2. Optional for cloud sync. In https://cloud.mongodb.com create a cluster. Allow your current IP and create a database user with readWrite on learnova. Copy the Drivers connection URI and replace placeholders with the database credentials. URL-encode special characters in the credentials.
+3. Fill AUTH0_DOMAIN (hostname only), AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and MONGODB_URI in the ignored root .env file. Keep SESSION_SECRET private and stable. For a fresh installation generate it with Node crypto.randomBytes(32).toString('hex').
+4. Restart the running server after configuration. Run npm start if stopped. Sign in, create a course, complete a lesson, then reopen after signing in again to verify persistence. Run node --test accounts.test.mjs for the simulated repository check.
+
+Local courses and browser progress stay separate from accounts. With Auth0 configured, signed-in courses and progress use separate per-user SQLite storage until MONGODB_URI is set. Enabling Atlas switches storage without migrating existing records. Progress writes sync per key with last-write-wins behavior. Refresh before switching devices. Quizzes and narration remain cached on the server's local SQLite disk. Keep this server on loopback. Public deployment needs a production origin, HTTPS, restricted guest access, and API usage limits.

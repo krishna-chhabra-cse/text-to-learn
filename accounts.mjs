@@ -1,0 +1,103 @@
+import express from 'express'
+import oidc from 'express-openid-connect'
+import {MongoClient} from 'mongodb'
+import {randomInt,createHash} from 'node:crypto'
+import {existsSync} from 'node:fs'
+if(existsSync('.env'))process.loadEnvFile('.env')
+const {AUTH0_DOMAIN,AUTH0_CLIENT_ID,AUTH0_CLIENT_SECRET,SESSION_SECRET,MONGODB_URI}=process.env
+const enabled=!!(AUTH0_DOMAIN&&AUTH0_CLIENT_ID&&AUTH0_CLIENT_SECRET&&SESSION_SECRET)
+const hosted=!!process.env.VERCEL
+const origin=process.env.APP_ORIGIN||'http://127.0.0.1:48126'
+const cloud=enabled&&MONGODB_URI?new MongoClient(MONGODB_URI,{serverSelectionTimeoutMS:7000}).db('learnova'):null
+
+export function repository(database,owner){
+ const courses=database.collection('courses')
+ const progress=database.collection('progress')
+ return {
+  async list(){return (await courses.find({owner}).sort({created:-1}).toArray()).map(x=>({...x.data,id:x._id}))},
+  async get(id){return (await courses.findOne({_id:id,owner}))?.data},
+  async add(data){
+   const id=randomInt(10000000000,100000000000000)
+   await courses.insertOne({_id:id,owner,created:new Date(),data})
+   return id
+  },
+  async load(){return (await progress.findOne({_id:owner}))?.values||{}},
+  async save(key,value){
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done)-\d+|quiz-\d+-[0-8])$/.test(key)||typeof value!=='string')throw Error()
+   JSON.parse(value)
+   await progress.updateOne({_id:owner},{$set:{['values.'+key]:value}},{upsert:true})
+  }
+ }
+}
+export function localRepository(db,owner){
+ db.exec('CREATE TABLE IF NOT EXISTS personal(id INTEGER PRIMARY KEY,owner TEXT,data TEXT);CREATE TABLE IF NOT EXISTS activity(owner TEXT,k TEXT,v TEXT,PRIMARY KEY(owner,k))')
+ return {
+  list:()=>db.prepare('SELECT id,data FROM personal WHERE owner=? ORDER BY rowid DESC').all(owner).map(x=>({...JSON.parse(x.data),id:x.id})),
+  get:id=>JSON.parse(db.prepare('SELECT data FROM personal WHERE id=? AND owner=?').get(id,owner)?.data||'null'),
+  add(data){
+   const id=randomInt(10000000000,100000000000000)
+   db.prepare('INSERT INTO personal VALUES(?,?,?)').run(id,owner,JSON.stringify(data))
+   return id
+  },
+  load:()=>Object.fromEntries(db.prepare('SELECT k,v FROM activity WHERE owner=?').all(owner).map(x=>[x.k,x.v])),
+  save(k,v){
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
+   JSON.parse(v)
+   db.prepare('INSERT OR REPLACE INTO activity VALUES(?,?,?)').run(owner,k,v)
+  }
+ }
+}
+export function application(db,handler){
+ const app=express()
+ if(hosted)app.set('trust proxy',1)
+ app.disable('x-powered-by')
+ app.use((req,res,next)=>{
+  res.set('Cache-Control','no-store')
+  if(!hosted&&req.headers.host!=='127.0.0.1:48126'&&req.headers.host!=='localhost:48126')return res.sendStatus(403)
+  if(req.method==='POST'&&req.path!=='/callback'&&req.headers.origin&&req.headers.origin!==origin&&(hosted||req.headers.origin!=='http://localhost:48126'))return res.sendStatus(403)
+  next()
+ })
+ app.use(express.json({limit:'256kb'}))
+ if(enabled)app.use(oidc.auth({
+  authRequired:false,auth0Logout:true,baseURL:origin,secret:SESSION_SECRET,
+  issuerBaseURL:'https://'+AUTH0_DOMAIN,clientID:AUTH0_CLIENT_ID,clientSecret:AUTH0_CLIENT_SECRET,
+  authorizationParams:{response_type:'code',response_mode:'query',scope:'openid profile email'}
+ }))
+ if(enabled){
+  app.get('/signup',(req,res)=>res.oidc.login({returnTo:'/',authorizationParams:{screen_hint:'signup',prompt:'login'}}))
+  app.get('/google',(req,res)=>res.oidc.login({returnTo:'/',authorizationParams:{connection:'google-oauth2',prompt:'login'}}))
+ }
+ app.use(async(req,res,next)=>{
+  if(req.path==='/'&&req.method==='GET')return next()
+  const user=req.oidc?.user
+  const owner=user?createHash('sha256').update(user.iss+'|'+user.sub).digest('hex'):null
+  if(owner)req.store=cloud?repository(cloud,owner):localRepository(db,owner)
+  if(req.path==='/account')return res.json({enabled,cloud:!!cloud,owner,name:user?.name||user?.email,values:owner?await req.store.load():{}})
+  if((req.headers['x-account']||null)!==owner)return res.status(401).json({error:'Account changed. Refresh the page.'})
+  if(!owner&&!(req.method==='GET'&&['/courses','/status'].includes(req.path)))return res.status(401).json({error:'Sign in to create study materials.'})
+  if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'){
+   const day=new Date().toISOString().slice(0,10)
+   const usage=cloud.collection('dailyUsage')
+   const audio=req.path.startsWith('/listen/')
+   for(const [who,max] of [[owner,audio?2:30],['total',audio?10:200]]){
+    const row=await usage.findOneAndUpdate({_id:day+':'+who+':'+audio},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
+    if(row.count>max)return res.status(429).json({error:'Daily request limit reached. Try again tomorrow.'})
+   }
+  }
+  const match=req.path.match(/^\/(?:listen|teach|quiz)\/(\d+)\//)
+  if(match&&!owner&&Number(match[1])>=10000000000)return res.sendStatus(404)
+  if(match&&owner){
+   req.course=await req.store.get(Number(match[1]))
+   if(!req.course)return res.sendStatus(404)
+  }
+  next()
+ })
+ app.post('/progress',express.json({limit:'256kb'}),async(req,res)=>{
+  if(!req.store)return res.sendStatus(401)
+  await req.store.save(req.body.key,req.body.value)
+  res.sendStatus(204)
+ })
+ app.use(handler)
+ app.use((err,req,res,next)=>res.status(503).json({error:'Account service unavailable. Check Auth0 and Atlas settings.'}))
+ return app
+}
