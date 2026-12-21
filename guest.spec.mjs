@@ -13,7 +13,7 @@ test('public sample is read-only',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
 test('guest creation is rejected before provider calls',async({request})=>{
- for(const path of ['courses','progress','teach/1/0','quiz/1/0','listen/1/0','coach']){
+ for(const path of ['pdf','study/1','courses','progress','teach/1/0','quiz/1/0','listen/1/0','coach']){
  const r=await request.post(base+'/'+path,{data:{topic:'sample'}})
  expect(r.status(),path).toBe(401)
  }

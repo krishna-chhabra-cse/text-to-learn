@@ -1,3 +1,4 @@
+import {Study,ImportPdf} from './Study.jsx'
 import {Join,signedIn,storageAPI,Account,api,initialize} from './Account.jsx'
 import {Profile,Tree,activity,wins,level} from './Game.jsx'
 import Exam from './Exam.jsx'
@@ -55,6 +56,7 @@ function App(){
  <button onClick={()=>open(null)}>{signedIn()?"My courses":"Sample course"}</button>{signedIn()&&<strong className="flex items-center rounded-full bg-amber-100 px-3 py-1 text-amber-900"><Zap size={17}/>{count*20+wins(list)*60} XP</strong>}<Account/></header>
  {c?<><button className="text-violet-700 mb-6" onClick={()=>open(null)}>Dashboard</button>
  <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
+ {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}
  {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}
  <div className="grid md:grid-cols-[1fr_2fr] gap-6 mt-7">
  <aside>{c.modules.map((m,k)=><div key={k} className="mb-5"><small>0{k+1} / {m.title}</small>{m.lessons.map((l,j)=>{
@@ -77,7 +79,7 @@ function App(){
  <button className="primary" disabled={busy}>{busy?'Loading…':'Build course →'}</button></form>
  <div className="flex flex-wrap gap-2 mt-4">{['React Hooks','Photography','Ocean currents'].map(t=><button className="rounded-full border border-white/40 px-3 py-1 text-sm hover:bg-white/20" key={t} onClick={()=>type(t)}>{t}</button>)}</div>
  <p className="text-sm">{status?.guest?'Explore React Hooks below or sign in to build an AI course.':status?.configured?'Your topic will be sent to Google Gemini.':'Offline mode · Add GEMINI_API_KEY to .env and refresh'}</p>{error&&<p role="alert">{error}</p>}</>}</div></section>
- {signedIn()&&<><div className="grid sm:grid-cols-3 gap-4 my-6">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
+ {signedIn()&&<><ImportPdf post={post} created={course=>{set(old=>[course,...old]);open(course)}}/><div className="grid sm:grid-cols-3 gap-4 my-6">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
  <Profile post={post} list={list} count={count} review={review} open={open}/>
  <Exam list={list} review={review}/>
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}

@@ -47,3 +47,11 @@ Use the built app at http://127.0.0.1:48126 for sign-in. The Vite preview is for
 4. Restart the running server after configuration. Run npm start if stopped. Sign in, create a course, complete a lesson, then reopen after signing in again to verify persistence. Run node --test accounts.test.mjs for the simulated repository check.
 
 Local courses and browser progress stay separate from accounts. With Auth0 configured, signed-in courses and progress use separate per-user SQLite storage until MONGODB_URI is set. Enabling Atlas switches storage without migrating existing records. Progress writes sync per key with last-write-wins behavior. Refresh before switching devices. Quizzes and narration remain cached on the server's local SQLite disk. Keep this server on loopback. Public deployment needs a production origin, HTTPS, restricted guest access, and API usage limits.
+
+## PDF study and flashcards
+
+In a signed-in account, open **Build a course from a PDF**. Choose a text PDF up to 2 MB, 150 pages and 180,000 extracted characters. The server discards the file after parsing. Extracted text is stored with the private course and sent to Gemini for course generation and PDF questions. Pages without text are skipped. Use OCR first for scanned notes.
+
+Open **Chat with PDF** to ask questions. Page references come from matching exact quotes to the saved text. These checks do not establish the accuracy of generated explanations. The visible chat lasts until the course view closes.
+
+Open **Flashcards** on any personal course to generate nine questions. **Again** schedules the card for ten minutes later. **Got it** advances through one, three, seven and fourteen days. Reviews sync with the rest of your account progress. Run `node --test accounts.test.mjs materials.test.mjs` for storage and citation checks.

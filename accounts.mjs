@@ -1,3 +1,4 @@
+import {summary} from './materials.mjs'
 import express from 'express'
 import oidc from 'express-openid-connect'
 import {MongoClient} from 'mongodb'
@@ -14,7 +15,7 @@ export function repository(database,owner){
  const courses=database.collection('courses')
  const progress=database.collection('progress')
  return {
-  async list(){return (await courses.find({owner}).sort({created:-1}).toArray()).map(x=>({...x.data,id:x._id}))},
+  async list(){return (await courses.find({owner}).sort({created:-1}).toArray()).map(x=>({...summary(x.data),id:x._id}))},
   async get(id){return (await courses.findOne({_id:id,owner}))?.data},
   async add(data){
    const id=randomInt(10000000000,100000000000000)
@@ -23,7 +24,7 @@ export function repository(database,owner){
   },
   async load(){return (await progress.findOne({_id:owner}))?.values||{}},
   async save(key,value){
-   if(!/^(study-days|learnova-exam-v1|(?:wins|done)-\d+|quiz-\d+-[0-8])$/.test(key)||typeof value!=='string')throw Error()
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck)-\d+|quiz-\d+-[0-8])$/.test(key)||typeof value!=='string')throw Error()
    JSON.parse(value)
    await progress.updateOne({_id:owner},{$set:{['values.'+key]:value}},{upsert:true})
   }
@@ -32,7 +33,7 @@ export function repository(database,owner){
 export function localRepository(db,owner){
  db.exec('CREATE TABLE IF NOT EXISTS personal(id INTEGER PRIMARY KEY,owner TEXT,data TEXT);CREATE TABLE IF NOT EXISTS activity(owner TEXT,k TEXT,v TEXT,PRIMARY KEY(owner,k))')
  return {
-  list:()=>db.prepare('SELECT id,data FROM personal WHERE owner=? ORDER BY rowid DESC').all(owner).map(x=>({...JSON.parse(x.data),id:x.id})),
+  list:()=>db.prepare('SELECT id,data FROM personal WHERE owner=? ORDER BY rowid DESC').all(owner).map(x=>({...summary(JSON.parse(x.data)),id:x.id})),
   get:id=>JSON.parse(db.prepare('SELECT data FROM personal WHERE id=? AND owner=?').get(id,owner)?.data||'null'),
   add(data){
    const id=randomInt(10000000000,100000000000000)
@@ -41,7 +42,7 @@ export function localRepository(db,owner){
   },
   load:()=>Object.fromEntries(db.prepare('SELECT k,v FROM activity WHERE owner=?').all(owner).map(x=>[x.k,x.v])),
   save(k,v){
-   if(!/^(study-days|learnova-exam-v1|(?:wins|done)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
    JSON.parse(v)
    db.prepare('INSERT OR REPLACE INTO activity VALUES(?,?,?)').run(owner,k,v)
   }
@@ -57,6 +58,7 @@ export function application(db,handler){
   if(req.method==='POST'&&req.path!=='/callback'&&req.headers.origin&&req.headers.origin!==origin&&(hosted||req.headers.origin!=='http://localhost:48126'))return res.sendStatus(403)
   next()
  })
+ app.use('/pdf',express.json({limit:'3mb'}))
  app.use(express.json({limit:'256kb'}))
  if(enabled)app.use(oidc.auth({
   authRequired:false,auth0Logout:true,baseURL:origin,secret:SESSION_SECRET,
