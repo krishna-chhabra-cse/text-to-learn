@@ -1,6 +1,8 @@
+import {liveStudent} from './live-student.mjs'
 import {test,expect} from '@playwright/test'
+test.beforeEach(liveStudent)
 test.use({channel:'msedge',viewport:{width:375,height:800}})
-test.skip(!process.env.LIVE_AUDIO,'Requires Gemini, ElevenLabs and ML course')
+test.skip(!process.env.LIVE_AUDIO,'Requires Gemini, ElevenLabs')
 test('Hinglish playback',async({page})=>{
  test.setTimeout(145000)
  await page.goto('http://127.0.0.1:48126')
@@ -14,6 +16,6 @@ test('Hinglish playback',async({page})=>{
  await page.locator('audio').evaluate(async a=>{a.muted=true;await a.play()})
  await expect.poll(()=>page.locator('audio').evaluate(a=>a.currentTime)).toBeGreaterThan(0)
  console.log(await page.locator('audio').evaluate(a=>a.duration))
- await page.locator('summary').click()
- await expect(page.locator('details p')).toHaveText(clip.script)
+ await page.getByText('Transcript',{exact:true}).click()
+ await expect(page.locator('details p[lang=hi]')).toHaveText(clip.script)
 })

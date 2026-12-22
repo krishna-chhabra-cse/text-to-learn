@@ -61,3 +61,11 @@ Open **Flashcards** on any personal course to generate nine questions. **Again**
 Signed-in students can search, rename and permanently delete their own courses. Deletion removes saved course material and associated study progress. Download a course PDF from the course view or a lesson PDF from an individual lesson. Start a quiz before downloading the lesson to include its questions and answer key.
 
 Open Watch on YouTube to search using the lesson topic and keywords, then paste a YouTube link to play it in Learnova. For automatic recommendations set YOUTUBE_API_KEY on the server using a key restricted to YouTube Data API v3. Restart or redeploy after changing it. The server sends lesson titles and key concepts to YouTube when the student requests recommendations. Search and pasted links work without a key.
+
+## Timed AI mock exams
+
+Open a saved course and choose a 5, 10 or 15 minute exam. Gemini generates one multiple-choice question per lesson. Each course keeps the latest attempt and its deadline in the signed-in student's progress. Leaving the course does not pause the timer. If it expires while closed, reopening the course finalizes the saved answers. Wait for the saved indicator before switching devices.
+
+Each question is worth one point. Skips earn zero. Review the module scores, incorrect and skipped concepts, practice prompts and links to the corresponding lessons. A successful retake replaces the last attempt. Timing and scoring run in the browser for personal practice. This is unsuitable for proctored grading.
+
+Run node --test accounts.test.mjs materials.test.mjs mock.test.mjs and, with the local app running, npx playwright test. Set LIVE_QUIZ=1 and LIVE_AUDIO=1 to include live provider tests that use API credits with a temporary sample course. These tests simulate a signed-in account. If ElevenLabs is unavailable, students can still read the transcript or select a browser voice where supported.

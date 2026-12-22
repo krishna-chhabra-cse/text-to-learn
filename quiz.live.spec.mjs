@@ -1,23 +1,24 @@
+import {liveStudent} from './live-student.mjs'
 import {test,expect} from '@playwright/test'
+test.beforeEach(liveStudent)
 test.use({channel:'msedge',viewport:{width:375,height:800}})
-test.skip(!process.env.LIVE_QUIZ, 'Requires saved ML course and Gemini')
-test('live quiz and targeted review',async({page,request})=>{
+test.skip(!process.env.LIVE_QUIZ, 'Requires Gemini')
+test('live quiz and targeted review',async({page})=>{
  test.setTimeout(90000)
  const base='http://127.0.0.1:48126'
- const courses=await (await request.get(base+'/courses')).json()
- const course=courses.find(c=>c.modules[0].lessons[0].title==='What is Machine Learning?')
- const url=base+'/quiz/'+course.id+'/0'
- const response=await request.post(url,{data:{}})
- expect(response.status()).toBe(200)
- const {questions}=await response.json()
- expect(questions).toHaveLength(4)
+ const course={topic:'Machine Learning'}
+ const responsePromise=page.waitForResponse(r=>r.url().includes('/quiz/'),{timeout:70000})
  await page.goto(base)
  await page.getByRole('button').filter({hasText:course.topic}).first().click()
  await page.getByText('Start quiz',{exact:true}).click()
+ const response=await responsePromise
+ expect(response.status()).toBe(200)
+ const {questions}=await response.json()
+ expect(questions).toHaveLength(4)
  for(const miss of [true,false]){
  for(const [i,q] of questions.entries()){
  await page.getByText(q.question,{exact:false}).first().waitFor()
- await page.locator('article section button').nth((q.answer+Number(miss&&i===0))%3).click()
+ await page.locator('article section').filter({hasText:'Lesson quiz'}).locator('button').nth((q.answer+Number(miss&&i===0))%3).click()
  if(i<3)await page.getByText('Next question').click()
  }
  await expect(page.getByText(miss?'Score 3/4':'Score 4/4')).toBeVisible()
@@ -51,4 +52,17 @@ test('tutor feedback and revision',async({page})=>{
  await expect(draft).toBeFocused()
  await draft.fill('Models can make mistakes on unseen examples.')
  await expect(page.getByText('Accuracy check')).toHaveCount(0)
+})
+
+test('live Gemini exam and revision tasks',async({page})=>{
+ test.setTimeout(145000)
+ await page.goto('http://127.0.0.1:48126')
+ await page.getByRole('heading',{name:'Machine Learning',exact:true}).click({timeout:8000})
+ const response=page.waitForResponse(r=>r.url().includes('/study/'),{timeout:130000})
+ await page.getByText('Start mock exam').click()
+ const {questions}=await (await response).json()
+ expect(questions).toHaveLength(9)
+ await page.getByText('Submit exam').click()
+ await page.getByText('Confirm submission').click()
+ await expect(page.getByText(questions[0].practice,{exact:true})).toBeVisible()
 })

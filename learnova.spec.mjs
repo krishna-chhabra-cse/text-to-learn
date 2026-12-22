@@ -110,3 +110,23 @@ test('library actions, video player and lesson downloads',async({page},info)=>{
  await expect(page.getByText('React Hooks',{exact:true})).toHaveCount(1)
  await expect(page.getByText('Delete',{exact:true})).toHaveCount(0)
 })
+
+test('browser voice fallback reads the transcript and stops',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   speak(line){window.reading=line.text},
+   cancel(){window.reading=null}
+  }})
+ })
+ const lessons=Array.from({length:3},()=>({title:'Trees',keys:['trees','roots'],text:'Trees have roots.'}))
+ await page.route('**/courses',r=>r.fulfill({json:[{id:567,topic:'Botany',modules:[1,2,3].map(title=>({title,lessons}))}]}))
+ await page.route('**/listen/567/0',r=>r.fulfill({json:{script:'Sample transcript',error:'Narration unavailable'}}))
+ await page.goto('http://127.0.0.1:48126')
+ await page.getByText('Botany',{exact:true}).click()
+ await page.getByText('Listen in Hinglish').click()
+ await expect(page.getByText('Sample transcript')).toBeVisible()
+ await page.getByText('Use browser voice').click()
+ expect(await page.evaluate(()=>window.reading)).toBe('Sample transcript')
+ await page.getByText('Stop reading').click()
+ await expect.poll(()=>page.evaluate(()=>window.reading)).toBeNull()
+})

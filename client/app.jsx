@@ -1,3 +1,4 @@
+import MockExam from './MockExam'
 import {Library} from './Library'
 import {Downloads,Videos} from './Resources'
 import {Study,ImportPdf} from './Study.jsx'
@@ -59,6 +60,7 @@ function App(){
  {c?<><button className="text-violet-700 mb-6" onClick={()=>open(null)}>Dashboard</button>
  <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
  {signedIn()&&<Downloads course={c}/>}
+ {signedIn()&&<MockExam key={"mock"+c.id} course={c} post={post} revise={i=>{open(c,i);requestAnimationFrame(()=>document.getElementById("lesson-content")?.scrollIntoView())}}/>}
  {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}
  {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}
  <div className="grid md:grid-cols-[1fr_2fr] gap-6 mt-7">
@@ -67,7 +69,7 @@ function App(){
  return <button key={i} className={'flex gap-3 items-center w-full text-left p-3 rounded-xl '+(n===i?'bg-violet-100':'hover:bg-white')} onClick={()=>open(c,i)}>
  <span className="rounded-full bg-white size-8 shrink-0 grid place-items-center">{done(c).includes(i)?<Check color="green"/>:i+1}</span>{l.title}</button>
  })}</div>)}</aside>
- <Lesson key={c.id+'-'+n} c={c} n={n} finish={finish}/></div></>:<>
+ <div id="lesson-content" className="min-w-0"><Lesson key={c.id+'-'+n} c={c} n={n} finish={finish}/></div></div></>:<>
  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#302666] to-[#8170de] p-7 md:p-12 text-white">
  <svg className="absolute bottom-0 right-0 h-full opacity-25 md:opacity-100" viewBox="0 0 490 320" aria-hidden="true">
  <circle cx="315" cy="162" r="119" fill="#ffffff0d"/><circle cx="315" cy="162" r="93" fill="#ffffff10"/><circle cx="315" cy="162" r="70" fill="#ffce88"/>
@@ -160,6 +162,24 @@ function Quiz({c,n,setQuiz}){
 const root=createRoot(document.getElementById('root'))
 initialize().then(()=>root.render(<App/>)).catch(()=>root.render(<div className="panel">Account unavailable. Check your connection and refresh. <a href="/logout">Sign out</a></div>))
 
+function BrowserVoice({script}){
+ const [speaking,play]=state(false),[error,warn]=state(false)
+ useEffect(()=>()=>{if(speaking)window.speechSynthesis.cancel()},[speaking])
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return null
+ function toggle(){
+  if(speaking)return play(false)
+  warn(false)
+  const line=new SpeechSynthesisUtterance(script)
+  line.lang='hi-IN'
+  line.onend=()=>play(false)
+  line.onerror=e=>{play(false);if(!['canceled','interrupted'].includes(e.error))warn(true)}
+  play(true)
+  window.speechSynthesis.speak(line)
+ }
+ return <><button className="underline font-semibold" onClick={toggle}>{speaking?'Stop reading':'Use browser voice'}</button>
+ {error&&<p role="alert">Your browser could not read this text. Try a Hindi voice or use the transcript below.</p>}</>
+}
+
 function Listen({c,n}){
  const [clip,setClip]=state(null),[busy,wait]=state(false)
  async function load(){
@@ -176,6 +196,7 @@ function Listen({c,n}){
  <p className="text-sm text-indigo-100">Gemini explains this lesson in Hindi and English. ElevenLabs voices the script. First generation uses API credits.</p>
  <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in Hinglish'}</button></>}
  {clip?.error&&<p role="alert">{clip.error}</p>}
+ {clip?.script&&!clip.audio&&<BrowserVoice script={clip.script}/>}
  {clip?.script&&<details className="mt-4" open={!clip.audio}><summary className="cursor-pointer">Transcript</summary><p lang="hi">{clip.script}</p></details>}
  </section>
 }
