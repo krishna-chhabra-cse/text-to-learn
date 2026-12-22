@@ -3,11 +3,19 @@ import {Download,Play} from 'lucide-react'
 import {videoSearchEnabled} from './Account.jsx'
 import {downloadNotes} from './notes'
 
-export function Downloads({course,index=null,quiz}){
- const [error,warn]=useState(false)
+export function Downloads({course,index=null,quiz,prepare}){
+ const [error,warn]=useState(false),[saving,wait]=useState(false),[partial,notice]=useState(false)
  return <><button className="inline-flex gap-2 items-center font-semibold text-violet-700" onClick={async()=>{
-  try{warn(false);await downloadNotes(course,index,quiz)}catch{warn(true)}
- }}><Download size={18}/>{index===null?'Download course PDF':'Download lesson PDF'}</button>
+  wait(true);warn(false);notice(false)
+  try{
+   let items=quiz
+   if(index!==null&&!items?.length){
+    try{items=await prepare()}catch{notice(true)}
+   }
+   await downloadNotes(course,index,items)
+  }catch{warn(true)}finally{wait(false)}
+ }} disabled={saving}><Download size={18}/>{saving?'Preparing PDF…':index===null?'Download course PDF':'Download lesson PDF'}</button>
+ {partial&&!error&&<span role="status">Quiz unavailable. Downloaded the lesson notes only.</span>}
  {error&&<span role="alert">Download failed. Please try printing instead.</span>}</>
 }
 function videoID(input){

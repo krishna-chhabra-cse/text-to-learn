@@ -15,6 +15,19 @@ test('public sample is read-only',async({page})=>{
  await expect(page.getByText(/Start mock exam|Start quiz|Mark complete|Listen in Hinglish|Plan my exam/)).toHaveCount(0)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
+test('lesson bookmarks survive reload, back and forward',async({page})=>{
+ await page.goto(base)
+ await page.getByText('React Hooks',{exact:true}).click()
+ const picker=page.getByLabel('Jump to lesson')
+ await picker.selectOption('4')
+ await expect(page).toHaveURL(/#\/courses\/1\/module\/2\/lesson\/2$/)
+ await page.reload()
+ await expect(picker).toHaveValue('4')
+ await page.goBack()
+ await expect(picker).toHaveValue('0')
+ await page.goForward()
+ await expect(picker).toHaveValue('4')
+})
 test('guest creation is rejected before provider calls',async({request})=>{
  for(const method of ['PATCH','DELETE']){
  const r=await request.fetch(base+'/courses/1',{method,data:{topic:'sample'}})

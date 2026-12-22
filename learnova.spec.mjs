@@ -21,7 +21,7 @@ test('review preserves XP',async({page})=>{
  await page.getByLabel('Jump to lesson').selectOption('0')
  await page.getByText('Continue',{exact:true}).click()
  await page.reload()
- await expect(page.getByText('20 XP')).toBeVisible()
+ await expect(page.getByText('20 XP',{exact:true})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
 

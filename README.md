@@ -33,6 +33,15 @@ Screenshots use sample student data. The theme follows the device until a studen
 
 </details>
 
+## Judge walkthrough
+
+Open the [sample lesson](https://learnova-aztask.vercel.app/#/courses/1/module/1/lesson/1) while signed out. Sign in to create a private course and try the following steps.
+
+1. Enter **Binary Search**. Look for a descriptive course title, three tags and a nine-lesson outline. Library search accepts the original prompt or a tag.
+2. Bookmark lesson two, refresh and use Back to revisit lesson one. A private link requires the same account.
+3. Download a lesson PDF before opening the quiz. The first export requests four questions and their explanations. If the quiz service is unavailable, the app still exports the notes and shows a warning. Whole-course PDFs cover the lessons without generating nine quizzes.
+4. Try explaining why binary search works on any list. Ask the tutor to check your reasoning, then revisit the sorted-input requirement. Take a timed exam to see which lessons need more work.
+
 ## Architecture
 
 ```mermaid

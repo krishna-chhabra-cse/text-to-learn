@@ -13,6 +13,7 @@ test('analytics to rich lessons, export, certification and revocation',async({pa
  store.save('quiz-'+id+'-8',JSON.stringify({score:1,missed:['Variables']}))
  store.save('mock-'+id,JSON.stringify({finished:true,history:[{score:7,date:Date.now()}],questions:Array.from({length:9},(_,i)=>({lesson:i+1,concept:'Values',options:['a','b','c'],answer:0})),answers:[0,0,0,0,0,0,0,1,1]}))
  await page.route('**/account',r=>r.fulfill({json:{enabled:true,owner:'learner',values:store.load()}}))
+ await page.route('**/quiz/'+id+'/8',r=>r.fulfill({json:{questions:Array(4).fill({question:'Declare a value?',options:['let','for','if'],answer:0,explanation:'let declares a variable.'})}}))
  await page.route('**/courses',r=>r.fulfill({json:store.list()}))
  await page.route('**/progress',r=>{
   const {key,value}=r.request().postDataJSON();store.save(key,value)
@@ -51,7 +52,10 @@ test('analytics to rich lessons, export, certification and revocation',async({pa
   await (await wait).saveAs(path)
   return (await extractText(new Uint8Array(readFileSync(path)),{mergePages:true})).text
  }
- expect(await pdf('Download lesson PDF','rich')).toContain('let unread = 3;')
+ const exported=await pdf('Download lesson PDF','rich')
+ expect(exported).toContain('let unread = 3;')
+ expect(exported).toContain('4. Declare a value?')
+ expect(exported).toContain('let declares a variable.')
  await click('Mark complete')
  await click('JavaScript Essentials')
  await page.getByLabel('Certificate name').fill('Avery Patel')

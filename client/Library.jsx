@@ -6,7 +6,7 @@ import {level} from './Game.jsx'
 export function Library({list,set,open,done}){
  const [search,filter]=useState(''),[action,edit]=useState(null),[title,type]=useState('')
  const [busy,wait]=useState(false),[error,warn]=useState('')
- const visible=list.filter(c=>c.topic.toLowerCase().includes(search.trim().toLowerCase()))
+ const visible=list.filter(c=>[c.topic,c.originalTopic,...(c.tags||[])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
  function start(c,method){
   warn('');type(c.topic);edit({id:c.id,method})
  }
@@ -30,6 +30,7 @@ export function Library({list,set,open,done}){
  return <div key={c.id} className="panel bookCard min-w-0 flex flex-col justify-between">
  <button className="text-left hover:text-violet-700 transition" onClick={()=>open(c)} disabled={busy}>
  <span className="tile"><Compass size={23}/></span><small>{c.mode} · {level(c)}</small><h3>{c.topic}</h3>
+ {c.tags?.length>0&&<div className="flex flex-wrap gap-2 my-3 text-xs text-violet-700">{c.tags.map(tag=><span className="rounded-full bg-violet-50 px-3 py-1" key={tag}>{tag}</span>)}</div>}
  {signedIn()&&<progress max="9" value={k}/>}<div className="flex justify-between mt-3">{signedIn()?k+'/9 lessons':'9 lessons'} <b className="text-violet-700">{k===9?'Review & certificate':k?'Resume':'Start'} →</b></div></button>
  {signedIn()&&(action?.id===c.id?<form className="mt-4 border-t border-slate-200 pt-3" onSubmit={submit}>
  {action.method==='PATCH'?<label>Course title<input autoFocus value={title} maxLength={120} required onChange={e=>type(e.target.value)} className="block w-full border p-2 rounded-lg"/></label>:<p>Permanently delete this course, its notes, flashcards, quiz results, public certificate and earned XP? Your exam plan stays unchanged.</p>}

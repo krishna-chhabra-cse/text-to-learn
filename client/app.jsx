@@ -9,7 +9,7 @@ import {Study,ImportPdf} from './Study.jsx'
 import {Join,signedIn,storageAPI,Account,api,initialize} from './Account.jsx'
 import {Profile,Tree,activity,wins,level} from './Game.jsx'
 import Exam from './Exam.jsx'
-import React,{useState as state,useEffect} from 'react'
+import React,{useState as state,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Orbit,Sparkles,Compass,Printer,Check,Zap} from 'lucide-react'
 import './style.css'
@@ -31,18 +31,34 @@ function App(){
  },[])
  const [list,set]=state([]),[c,select]=state(null),[n,jump]=state(0)
  const [topic,type]=state(''),[busy,wait]=state(true),[error,warn]=state(''),[status,configure]=state(null)
+ const latest=useRef(list)
+ latest.current=list
  useEffect(()=>{
- api('/courses').then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>warn('Refresh to load courses.')).finally(()=>wait(false))
+ function restore(courses){
+  const match=location.hash.match(/^#\/courses\/(\d+)(?:\/module\/([1-3])\/lesson\/([1-3]))?$/)
+  const course=match&&courses.find(x=>String(x.id)===match[1])
+  const index=match?.[2]?(Number(match[2])-1)*3+Number(match[3])-1:0
+  select(course||null);jump(index)
+  if(!course&&location.hash.startsWith('#/courses/'))warn('Course unavailable. Check the link and sign in with the account that created it.')
+  else warn('')
+  window.scrollTo(0,0)
+ }
+ const back=()=>restore(latest.current)
+ window.addEventListener('popstate',back)
+ api('/courses').then(r=>{if(!r.ok)throw Error();return r.json()}).then(courses=>{set(courses);restore(courses)}).catch(()=>warn('Refresh to load courses.')).finally(()=>wait(false))
  const update=()=>api('/status').then(r=>r.json()).then(configure).catch(()=>configure(null))
  update();window.addEventListener('focus',update)
- return ()=>window.removeEventListener('focus',update)
+ return ()=>{window.removeEventListener('focus',update);window.removeEventListener('popstate',back)}
  },[])
  function patch(course,change){
   const apply=x=>x?.id===course.id?change(x):x
   set(old=>old.map(apply));select(apply)
  }
  function open(course,i){
- select(course);jump(i??(course?Math.max(0,lessons(course).findIndex((_,j)=>!done(course).includes(j))):0));window.scrollTo(0,0)
+ const index=i??(course?Math.max(0,lessons(course).findIndex((_,j)=>!done(course).includes(j))):0)
+ const hash=course?'#/courses/'+course.id+'/module/'+(Math.floor(index/3)+1)+'/lesson/'+(index%3+1):''
+ if(location.hash!==hash)history.pushState(null,'',location.pathname+location.search+hash)
+ warn('');select(course);jump(index);window.scrollTo(0,0)
  }
  async function build(e){
  e.preventDefault()
@@ -70,7 +86,8 @@ function App(){
  {c?<><button className="back" onClick={()=>open(null)}>Dashboard</button>
  <div className="courseIntro">
  <select className="mobileOutline" aria-label="Jump to lesson" value={n} onChange={e=>open(c,Number(e.target.value))}>{lessons(c).map((l,i)=><option key={i} value={i}>{i+1}. {l.title}</option>)}</select>
- <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
+ <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2>
+ {c.tags?.length>0&&<div className="my-2 text-sm font-semibold text-violet-700">{c.tags.join(' · ')}</div>}<p>{c.description}</p>
  {signedIn()&&<Downloads course={c}/>}
  </div>
   <div className="reader">
@@ -127,10 +144,10 @@ function Lesson({c,n,finish,replace}){
  return <article className="panel self-start">
  <small>Lesson {n+1} · {done(c).includes(n)?'Completed':'20 XP'}</small><h2>{l.title}</h2>
  <div className={hidden?'hidden print:block':''}><RichLesson course={c} index={n} post={post} replace={replace}/></div>
- {signedIn()&&<nav className="flex gap-5 my-6 text-violet-700 flex-wrap"><a href={'https://www.google.com/search?q='+query} target="_blank" rel="noreferrer">Reading ↗</a><Downloads course={c} index={n} quiz={quiz}/><button onClick={()=>window.print()} aria-label="Print or save PDF"><Printer size={20}/></button></nav>}
+ {signedIn()&&<nav className="flex gap-5 my-6 text-violet-700 flex-wrap"><a href={'https://www.google.com/search?q='+query} target="_blank" rel="noreferrer">Reading ↗</a><Downloads course={c} index={n} quiz={quiz} prepare={async()=>{const {questions}=await post("/quiz/"+c.id+"/"+n);setQuiz(questions);return questions}}/><button onClick={()=>window.print()} aria-label="Print or save PDF"><Printer size={20}/></button></nav>}
  {!signedIn()?<div className="bg-indigo-950 rounded-xl p-5 text-white"><b>Ready to practice?</b><Join/></div>:<><Videos course={c} index={n} post={post}/>
  <Listen c={c} n={n}/>
- <Quiz c={c} n={n} setQuiz={setQuiz}/>
+ <Quiz c={c} n={n} cached={quiz} setQuiz={setQuiz}/>
  <h3>Teach it back</h3><p>Explain the idea from memory. Your notes hide as you type.</p>
  <textarea id="draft" className="bg-slate-50 border border-slate-200 w-full p-4 rounded-xl" maxLength={2000} readOnly={busy} rows={4} aria-label="Your explanation" value={answer} onChange={e=>{set(null);write(e.target.value);hide(true);show('')}}/>
  <p className="text-sm text-slate-600">AI feedback sends your explanation and lesson to Google Gemini. · {answer.length}/2000</p>
@@ -143,12 +160,12 @@ function Lesson({c,n,finish,replace}){
  <div className="flex justify-between my-4 text-violet-700"><button disabled={busy} onClick={check}>Check keywords</button><button onClick={()=>hide(!hidden)}>{hidden?'Show':'Hide'} notes</button></div>
  <button className="primary" onClick={finish}>{done(c).includes(n)?'Continue':'Mark complete'}</button></>}</article>
 }
-function Quiz({c,n,setQuiz}){
+function Quiz({c,n,cached,setQuiz}){
  const [last,save]=state(()=>result(c,n)),[questions,set]=state([]),[answers,mark]=state([])
  const [busy,wait]=state(false),[error,warn]=state(''),[step,move]=state(0)
  async function start(){
  warn('');wait(true)
- try{const qs=(await post('/quiz/'+c.id+'/'+n)).questions;set(qs);setQuiz(qs)}
+ try{const qs=cached.length?cached:(await post('/quiz/'+c.id+'/'+n)).questions;set(qs);setQuiz(qs)}
  catch(e){warn(e.message)}finally{wait(false)}
  }
  function choose(i){
