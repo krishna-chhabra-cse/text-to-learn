@@ -55,3 +55,9 @@ In a signed-in account, open **Build a course from a PDF**. Choose a text PDF up
 Open **Chat with PDF** to ask questions. Page references come from matching exact quotes to the saved text. These checks do not establish the accuracy of generated explanations. The visible chat lasts until the course view closes.
 
 Open **Flashcards** on any personal course to generate nine questions. **Again** schedules the card for ten minutes later. **Got it** advances through one, three, seven and fourteen days. Reviews sync with the rest of your account progress. Run `node --test accounts.test.mjs materials.test.mjs` for storage and citation checks.
+
+## Course library and study resources
+
+Signed-in students can search, rename and permanently delete their own courses. Deletion removes saved course material and associated study progress. Download a course PDF from the course view or a lesson PDF from an individual lesson. Start a quiz before downloading the lesson to include its questions and answer key.
+
+Open Watch on YouTube to search using the lesson topic and keywords, then paste a YouTube link to play it in Learnova. For automatic recommendations set YOUTUBE_API_KEY on the server using a key restricted to YouTube Data API v3. Restart or redeploy after changing it. The server sends lesson titles and key concepts to YouTube when the student requests recommendations. Search and pasted links work without a key.

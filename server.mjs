@@ -48,6 +48,21 @@ const quizSchema=record({questions:{type:'ARRAY',minItems:4,maxItems:4,items:rec
  answer:{type:'INTEGER',minimum:0,maximum:2},explanation:stringField
 })}})
 const pending=new Map()
+const videoCache=new Map()
+export async function recommendVideos(lesson,key=process.env.YOUTUBE_API_KEY){
+ const q=[lesson.title,...lesson.keys,'tutorial'].join(' ').slice(0,240)
+ const cached=videoCache.get(q)
+ if(cached?.until>Date.now())return cached.items
+ if(!key)throw Error('Video search disabled')
+ const params=new URLSearchParams({part:'snippet',type:'video',q,maxResults:'3',safeSearch:'strict',videoEmbeddable:'true',videoSyndicated:'true'})
+ const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{headers:{'X-Goog-Api-Key':key},signal:AbortSignal.timeout(12000)})
+ if(!r.ok)throw Error('Video search failed '+r.status)
+ const clean=s=>s.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&amp;','&')
+ const items=(await r.json()).items.filter(x=>/^[\w-]{11}$/.test(x.id.videoId)).map(x=>({id:x.id.videoId,title:clean(x.snippet.title),channel:clean(x.snippet.channelTitle)}))
+ if(videoCache.size>=150)videoCache.delete(videoCache.keys().next().value)
+ videoCache.set(q,{until:Date.now()+3600000,items})
+ return items
+}
 async function quizFor(id,n,owned){
  const cached=db.prepare('SELECT data FROM quizzes WHERE course=? AND lesson=?').get(id,n)
  if(cached)return cached.data
@@ -168,6 +183,11 @@ export async function handler(req,res){
    const sources=evidence(course.sourcePages,reply.quotes)
    return res.json({answer:sources.length&&typeof reply.answer==='string'?reply.answer:'I couldn’t verify an answer in this PDF. Try a question using terms from the notes.',sources})
   }catch{return res.status(502).json({error:'Gemini could not finish. Please retry shortly.'})}
+ }
+ const video=req.path.match(/^\/videos\/(\d+)\/([0-8])$/)
+ if(video&&req.course&&req.method==='POST'){
+  try{return res.json({items:await recommendVideos(req.course.modules.flatMap(m=>m.lessons)[Number(video[2])])})}
+  catch{return res.status(503).json({error:'YouTube search unavailable.'})}
  }
  if(req.url==='/coach'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
   let body=''

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test.use({channel:'msedge',viewport:{width:375,height:800}})
 test.beforeEach(async({page})=>{
  const data={'quiz-42-0':JSON.stringify({score:1,missed:['Overfitting']})}
- await page.route('**/account',r=>r.fulfill({json:{enabled:true,owner:'test-user',values:data}}))
+ await page.route('**/account',r=>r.fulfill({json:{enabled:true,videoSearch:true,owner:'test-user',values:data}}))
  await page.route('**/progress',r=>{
   const {key,value}=r.request().postDataJSON()
   data[key]=value
@@ -66,4 +66,47 @@ test('boss reward only once and daily streak',async({page})=>{
  await page.reload()
  await expect(page.getByText('1 day in a row')).toBeVisible()
  await expect(page.getByText('120 XP',{exact:true})).toBeVisible()
+})
+test('library actions, video player and lesson downloads',async({page},info)=>{
+ const lessons=['State','Props','Effects'].map(title=>({title,text:'An example with React and useState. '.repeat(7)+' नमस्ते',keys:['state','render']}))
+ const c={id:999,topic:'React Hooks',mode:'Test',modules:[1,2,3].map(i=>({title:'Unit '+i,lessons}))}
+ await page.route('**/courses',r=>r.fulfill({json:[c]}))
+ await page.route('**/courses/999',r=>r.fulfill({status:204}))
+ await page.route('**/videos/999/0',r=>r.fulfill({json:{items:[{id:'TNhaISOUy6Q',title:'React example',channel:'Learn'}]}}))
+ await page.route('**/quiz/999/0',r=>r.fulfill({json:{questions:Array(4).fill({question:'Which hook?',options:['useState','useEffect','useRef'],answer:0,explanation:'It stores state.'})}}))
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({body:'player'}))
+ await page.goto('http://127.0.0.1:48126')
+ const click=t=>page.getByText(t,{exact:true}).click()
+ await click('Rename')
+ await page.getByRole('textbox',{name:'Course title'}).fill('React essentials')
+ await click('Save title')
+ await page.getByLabel('Search courses').fill('essentials')
+ await click('React essentials')
+ await click('Watch on YouTube')
+ await page.getByLabel('YouTube link').fill('https://youtu.be/rfscVS0vtbw')
+ await click('Play')
+ await expect(page.locator('iframe')).toHaveAttribute('src',/rfscVS0vtbw/)
+ await click('Find lesson videos')
+ await expect(page.locator('iframe')).toHaveAttribute('src',/TNhaISOUy6Q/)
+ await click('Start quiz')
+ await expect(page.getByText('1. Which hook?')).toBeVisible()
+ for(const type of ['lesson','course']){
+ const download=page.waitForEvent('download')
+ await click('Download '+type+' PDF')
+ const file=await download
+ await file.saveAs(info.outputPath(type+'.pdf'))
+ const {extractText}=await import('unpdf')
+ const {readFileSync}=await import('node:fs')
+ const {text,totalPages}=await extractText(new Uint8Array(readFileSync(info.outputPath(type+'.pdf'))),{mergePages:true})
+ expect(text).toContain('React essentials')
+ if(type==='lesson')expect(text).toContain('Answer key')
+ else expect(totalPages).toBeGreaterThanOrEqual(9)
+ }
+ await click('Dashboard')
+ await click('Delete')
+ await click('Cancel')
+ await click('Delete')
+ await click('Delete permanently')
+ await expect(page.getByText('React Hooks',{exact:true})).toHaveCount(1)
+ await expect(page.getByText('Delete',{exact:true})).toHaveCount(0)
 })

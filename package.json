@@ -1,8 +1,10 @@
 {
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "express": "^5.3.0",
     "express-openid-connect": "^2.20.2",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.94.0",
     "mongodb": "^7.10.1",
     "react": "^19.3.1",

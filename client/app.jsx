@@ -1,3 +1,5 @@
+import {Library} from './Library'
+import {Downloads,Videos} from './Resources'
 import {Study,ImportPdf} from './Study.jsx'
 import {Join,signedIn,storageAPI,Account,api,initialize} from './Account.jsx'
 import {Profile,Tree,activity,wins,level} from './Game.jsx'
@@ -56,6 +58,7 @@ function App(){
  <button onClick={()=>open(null)}>{signedIn()?"My courses":"Sample course"}</button>{signedIn()&&<strong className="flex items-center rounded-full bg-amber-100 px-3 py-1 text-amber-900"><Zap size={17}/>{count*20+wins(list)*60} XP</strong>}<Account/></header>
  {c?<><button className="text-violet-700 mb-6" onClick={()=>open(null)}>Dashboard</button>
  <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
+ {signedIn()&&<Downloads course={c}/>}
  {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}
  {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}
  <div className="grid md:grid-cols-[1fr_2fr] gap-6 mt-7">
@@ -85,13 +88,11 @@ function App(){
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
  </>}<h2>{signedIn()?"My courses":"Free sample course"}</h2>
  {!busy&&!list.length&&<p>Try React Hooks for a guided example.</p>}
- <div className="grid gap-4 md:grid-cols-3">{list.map(x=>{
- const k=done(x).length
- return <button key={x.id} className="panel text-left hover:-translate-y-1 transition" onClick={()=>open(x)}><Compass className="mb-4 text-violet-600"/><small>{x.mode} · {level(x)}</small><h3>{x.topic}</h3><progress max="9" value={k}/><div className="flex justify-between mt-3">{k}/9 lessons <b className="text-violet-700">{k===9?'Review':k?'Resume':'Start'} →</b></div></button>
- })}</div></>}
+ <Library list={list} set={set} open={open} done={done}/></>}
  </div>
 }
 function Lesson({c,n,finish}){
+ const [quiz,setQuiz]=state([])
  const l=lessons(c)[n],query=encodeURIComponent(c.topic+' '+l.title)
  const [hidden,hide]=state(false),[answer,write]=state(''),[message,show]=state(''),[review,set]=state(null),[busy,wait]=state(false)
  function check(){
@@ -107,9 +108,10 @@ function Lesson({c,n,finish}){
  return <article className="panel self-start">
  <small>Lesson {n+1} · {done(c).includes(n)?'Completed':'20 XP'}</small><h2>{l.title}</h2>
  <div className={hidden?'hidden print:block':''}><p className="whitespace-pre-wrap">{l.text}</p><b>{l.keys.join(' · ')}</b></div>
- {signedIn()&&<nav className="flex gap-5 my-6 text-violet-700 flex-wrap"><a href={'https://www.google.com/search?q='+query} target="_blank" rel="noreferrer">Reading ↗</a><a href={'https://www.youtube.com/results?search_query='+query} target="_blank" rel="noreferrer">Videos ↗</a><button onClick={()=>window.print()} aria-label="Print or save PDF"><Printer size={20}/></button></nav>}
- {!signedIn()?<div className="bg-indigo-950 rounded-xl p-5 text-white"><b>Ready to practice?</b><Join/></div>:<><Listen c={c} n={n}/>
- <Quiz c={c} n={n}/>
+ {signedIn()&&<nav className="flex gap-5 my-6 text-violet-700 flex-wrap"><a href={'https://www.google.com/search?q='+query} target="_blank" rel="noreferrer">Reading ↗</a><Downloads course={c} index={n} quiz={quiz}/><button onClick={()=>window.print()} aria-label="Print or save PDF"><Printer size={20}/></button></nav>}
+ {!signedIn()?<div className="bg-indigo-950 rounded-xl p-5 text-white"><b>Ready to practice?</b><Join/></div>:<><Videos course={c} index={n} post={post}/>
+ <Listen c={c} n={n}/>
+ <Quiz c={c} n={n} setQuiz={setQuiz}/>
  <h3>Teach it back</h3><p>Explain the idea from memory. Your notes hide as you type.</p>
  <textarea id="draft" className="bg-slate-50 border border-slate-200 w-full p-4 rounded-xl" maxLength={2000} readOnly={busy} rows={4} aria-label="Your explanation" value={answer} onChange={e=>{set(null);write(e.target.value);hide(true);show('')}}/>
  <p className="text-sm text-slate-600">AI feedback sends your explanation and lesson to Google Gemini. · {answer.length}/2000</p>
@@ -122,12 +124,12 @@ function Lesson({c,n,finish}){
  <div className="flex justify-between my-4 text-violet-700"><button disabled={busy} onClick={check}>Check keywords</button><button onClick={()=>hide(!hidden)}>{hidden?'Show':'Hide'} notes</button></div>
  <button className="primary" onClick={finish}>{done(c).includes(n)?'Continue':'Mark complete'}</button></>}</article>
 }
-function Quiz({c,n}){
+function Quiz({c,n,setQuiz}){
  const [last,save]=state(()=>result(c,n)),[questions,set]=state([]),[answers,mark]=state([])
  const [busy,wait]=state(false),[error,warn]=state(''),[step,move]=state(0)
  async function start(){
  warn('');wait(true)
- try{set((await post('/quiz/'+c.id+'/'+n)).questions)}
+ try{const qs=(await post('/quiz/'+c.id+'/'+n)).questions;set(qs);setQuiz(qs)}
  catch(e){warn(e.message)}finally{wait(false)}
  }
  function choose(i){

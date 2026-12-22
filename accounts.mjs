@@ -11,6 +11,9 @@ const hosted=!!process.env.VERCEL
 const origin=process.env.APP_ORIGIN||'http://127.0.0.1:48126'
 const cloud=enabled&&MONGODB_URI?new MongoClient(MONGODB_URI,{serverSelectionTimeoutMS:7000}).db('learnova'):null
 
+export function courseKeys(id){
+ return ['done-'+id,'wins-'+id,'deck-'+id,...Array.from({length:9},(_,i)=>'quiz-'+id+'-'+i)]
+}
 export function repository(database,owner){
  const courses=database.collection('courses')
  const progress=database.collection('progress')
@@ -21,6 +24,15 @@ export function repository(database,owner){
    const id=randomInt(10000000000,100000000000000)
    await courses.insertOne({_id:id,owner,created:new Date(),data})
    return id
+  },
+  async rename(id,topic){
+   return (await courses.updateOne({_id:id,owner},{$set:{'data.topic':topic}})).matchedCount===1
+  },
+  async remove(id){
+   const removed=await courses.deleteOne({_id:id,owner})
+   if(!removed.deletedCount)return false
+   await progress.updateOne({_id:owner},{$unset:Object.fromEntries(courseKeys(id).map(k=>['values.'+k,'']))})
+   return true
   },
   async load(){return (await progress.findOne({_id:owner}))?.values||{}},
   async save(key,value){
@@ -40,6 +52,17 @@ export function localRepository(db,owner){
    db.prepare('INSERT INTO personal VALUES(?,?,?)').run(id,owner,JSON.stringify(data))
    return id
   },
+  rename(id,topic){
+   const data=this.get(id)
+   if(!data)return false
+   return !!db.prepare('UPDATE personal SET data=? WHERE id=? AND owner=?').run(JSON.stringify({...data,topic}),id,owner).changes
+  },
+  remove(id){
+   if(!db.prepare('DELETE FROM personal WHERE id=? AND owner=?').run(id,owner).changes)return false
+   const remove=db.prepare('DELETE FROM activity WHERE owner=? AND k=?')
+   for(const k of courseKeys(id))remove.run(owner,k)
+   return true
+  },
   load:()=>Object.fromEntries(db.prepare('SELECT k,v FROM activity WHERE owner=?').all(owner).map(x=>[x.k,x.v])),
   save(k,v){
    if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
@@ -55,7 +78,7 @@ export function application(db,handler){
  app.use((req,res,next)=>{
   res.set('Cache-Control','no-store')
   if(!hosted&&req.headers.host!=='127.0.0.1:48126'&&req.headers.host!=='localhost:48126')return res.sendStatus(403)
-  if(req.method==='POST'&&req.path!=='/callback'&&req.headers.origin&&req.headers.origin!==origin&&(hosted||req.headers.origin!=='http://localhost:48126'))return res.sendStatus(403)
+  if(['POST','DELETE','PATCH'].includes(req.method)&&req.path!=='/callback'&&req.headers.origin&&req.headers.origin!==origin&&(hosted||req.headers.origin!=='http://localhost:48126'))return res.sendStatus(403)
   next()
  })
  app.use('/pdf',express.json({limit:'3mb'}))
@@ -74,7 +97,7 @@ export function application(db,handler){
   const user=req.oidc?.user
   const owner=user?createHash('sha256').update(user.iss+'|'+user.sub).digest('hex'):null
   if(owner)req.store=cloud?repository(cloud,owner):localRepository(db,owner)
-  if(req.path==='/account')return res.json({enabled,cloud:!!cloud,owner,name:user?.name||user?.email,values:owner?await req.store.load():{}})
+  if(req.path==='/account')return res.json({enabled,videoSearch:Boolean(process.env.YOUTUBE_API_KEY),cloud:!!cloud,owner,name:user?.name||user?.email,values:owner?await req.store.load():{}})
   if((req.headers['x-account']||null)!==owner)return res.status(401).json({error:'Account changed. Refresh the page.'})
   if(!owner&&!(req.method==='GET'&&['/courses','/status'].includes(req.path)))return res.status(401).json({error:'Sign in to create study materials.'})
   if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'){
@@ -86,7 +109,7 @@ export function application(db,handler){
     if(row.count>max)return res.status(429).json({error:'Daily request limit reached. Try again tomorrow.'})
    }
   }
-  const match=req.path.match(/^\/(?:listen|teach|quiz)\/(\d+)\//)
+  const match=req.path.match(/^\/(?:listen|teach|quiz|videos)\/(\d+)\//)
   if(match&&!owner&&Number(match[1])>=10000000000)return res.sendStatus(404)
   if(match&&owner){
    req.course=await req.store.get(Number(match[1]))
@@ -98,6 +121,23 @@ export function application(db,handler){
   if(!req.store)return res.sendStatus(401)
   await req.store.save(req.body.key,req.body.value)
   res.sendStatus(204)
+ })
+ app.all('/courses/:id',async(req,res)=>{
+  const id=Number(req.params.id)
+  if(!req.store||!Number.isSafeInteger(id))return res.sendStatus(404)
+  let changed
+  if(req.method==='PATCH'){
+   const title=req.body?.topic
+   if(typeof title!=='string'||!title.trim()||title.length>120)return res.status(400).json({error:'Enter a title up to 120 characters.'})
+   changed=await req.store.rename(id,title.trim())
+  }else if(req.method==='DELETE'){
+   changed=await req.store.remove(id)
+   if(changed){
+    db.prepare('DELETE FROM quizzes WHERE course=?').run(id)
+    db.prepare('DELETE FROM narration WHERE course=?').run(id)
+   }
+  }else return res.sendStatus(405)
+  return changed?res.sendStatus(204):res.status(404).json({error:'Course unavailable.'})
  })
  app.use(handler)
  app.use((err,req,res,next)=>res.status(503).json({error:'Account service unavailable. Check Auth0 and Atlas settings.'}))

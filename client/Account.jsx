@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from 'react'
 let account
+export const videoSearchEnabled=()=>Boolean(account?.videoSearch)
 export const signedIn=()=>Boolean(account?.owner)
 export function Join(){
  if(!account.enabled)return <p>Account creation is unavailable until Auth0 is configured.</p>
