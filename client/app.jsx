@@ -131,15 +131,21 @@ function Lesson({c,n,finish,replace}){
  const [quiz,setQuiz]=state([])
  const l=lessons(c)[n],query=encodeURIComponent(c.topic+' '+l.title)
  const [hidden,hide]=state(false),[answer,write]=state(''),[message,show]=state(''),[review,set]=state(null),[busy,wait]=state(false)
- function check(){
+ function keywordHint(){
  const missed=l.keys.filter(k=>!answer.toLowerCase().includes(k.toLowerCase()))
- show(missed.length?'Try including '+missed.join(', '):'Both keywords found. Compare your explanation with the notes for accuracy.')
+ return missed.length?'Try including '+missed.join(', '):'Both keywords found. Compare your explanation with the notes for accuracy.'
+ }
+ function check(){
+ show(keywordHint())
  hide(false)
  }
  async function evaluate(){
  wait(true);show('');set(null)
  try{set(await post('/teach/'+c.id+'/'+n,{answer}));hide(false)}
- catch(e){show(e.message)}finally{wait(false)}
+ catch(e){
+  hide(false)
+  show(e.message+' Local keyword check only. '+keywordHint())
+ }finally{wait(false)}
  }
  return <article className="panel self-start">
  <small>Lesson {n+1} · {done(c).includes(n)?'Completed':'20 XP'}</small><h2>{l.title}</h2>

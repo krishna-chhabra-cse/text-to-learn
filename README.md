@@ -1,7 +1,7 @@
 # Learnova
 
 [![Learnova CI](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml)
-[**Open Learnova**](https://learnova-aztask.vercel.app) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
+[**Open Learnova**](https://learnova-aztask.vercel.app) · [Presentation](docs/Learnova.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
 
 Learnova turns a topic or a text PDF into a nine-lesson course. Students practice recall, explain an idea to an AI tutor and use their mistakes to choose what to study next.
 
