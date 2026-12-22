@@ -1,3 +1,4 @@
+import {Sky,Features,Theme,Links,Brand} from './Design'
 import MockExam from './MockExam'
 import RichLesson from './RichLesson'
 import Analytics from './Analytics'
@@ -60,50 +61,53 @@ function App(){
  }
  const count=list.reduce((s,x)=>s+done(x).length,0)
  const review=list.flatMap(course=>lessons(course).map((lesson,i)=>({course,lesson,i,...result(course,i)}))).filter(x=>x.missed?.length).sort((a,b)=>a.score-b.score)
- return <div className="max-w-6xl mx-auto px-5 pb-16">
- <header className="flex justify-between items-center flex-wrap gap-2 py-6 mb-6 border-b border-slate-200">
- <button className="flex items-center gap-2 font-bold text-2xl tracking-tight" onClick={()=>open(null)}><Orbit size={32} color="#6745df"/>Learnova</button>
- <button onClick={()=>open(null)}>{signedIn()?"My courses":"Sample course"}</button>{signedIn()&&<strong className="flex items-center rounded-full bg-amber-100 px-3 py-1 text-amber-900"><Zap size={17}/>{count*20+wins(list)*60} XP</strong>}<Account/></header>
- {c?<><button className="text-violet-700 mb-6" onClick={()=>open(null)}>Dashboard</button>
+ function go(id){document.getElementById(id)?.scrollIntoView({block:'start'})}
+ return <div className="shell">
+ <header className={c?'mast reading':'mast'}>
+ <Brand home={()=>open(null)}/>
+ <Links member={signedIn()} course={c} go={go}/>
+ <div className="actions"><Theme/>{signedIn()&&<strong className="xp"><Zap size={16}/>{count*20+wins(list)*60} XP</strong>}<Account/></div></header>
+ {c?<><button className="back" onClick={()=>open(null)}>Dashboard</button>
+ <div className="courseIntro">
+ <select className="mobileOutline" aria-label="Jump to lesson" value={n} onChange={e=>open(c,Number(e.target.value))}>{lessons(c).map((l,i)=><option key={i} value={i}>{i+1}. {l.title}</option>)}</select>
  <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
  {signedIn()&&<Downloads course={c}/>}
- {signedIn()&&<Certificate key={"cert"+c.id} completed={done(c).length} course={c} update={certificate=>patch(c,x=>({...x,certificate}))}/>}
- {signedIn()&&<MockExam key={"mock"+c.id} course={c} post={post} revise={i=>{open(c,i);requestAnimationFrame(()=>document.getElementById("lesson-content")?.scrollIntoView())}}/>}
- {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}
- {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}
- <div className="grid md:grid-cols-[1fr_2fr] gap-6 mt-7">
- <aside>{c.modules.map((m,k)=><div key={k} className="mb-5"><small>0{k+1} / {m.title}</small>{m.lessons.map((l,j)=>{
+ </div>
+  <div className="reader">
+ <aside><small className="outlineTitle">Course outline</small>{c.modules.map((m,k)=><div key={k} className="mb-5"><small>0{k+1} / {m.title}</small>{m.lessons.map((l,j)=>{
  const i=k*3+j
- return <button key={i} className={'flex gap-3 items-center w-full text-left p-3 rounded-xl '+(n===i?'bg-violet-100':'hover:bg-white')} onClick={()=>open(c,i)}>
+ return <button key={i} className={'flex gap-3 items-center w-full text-left p-3 rounded-xl '+(n===i?'bg-violet-100':'hover:bg-white')} onClick={()=>{open(c,i);requestAnimationFrame(()=>go("lesson-content"))}}>
  <span className="rounded-full bg-white size-8 shrink-0 grid place-items-center">{done(c).includes(i)?<Check color="green"/>:i+1}</span>{l.title}</button>
  })}</div>)}</aside>
- <div id="lesson-content" className="min-w-0"><Lesson key={c.id+'-'+n} c={c} n={n} finish={finish} replace={rich=>patch(c,x=>{
+ <div id="lesson-content"  className="min-w-0"><Lesson key={c.id+'-'+n} c={c} n={n} finish={finish} replace={rich=>patch(c,x=>{
  const copy=structuredClone(x)
  copy.modules[Math.floor(n/3)].lessons[n%3].rich=rich
  return copy
- })}/></div></div></>:<>
- <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#302666] to-[#8170de] p-7 md:p-12 text-white">
- <svg className="absolute bottom-0 right-0 h-full opacity-25 md:opacity-100" viewBox="0 0 490 320" aria-hidden="true">
- <circle cx="315" cy="162" r="119" fill="#ffffff0d"/><circle cx="315" cy="162" r="93" fill="#ffffff10"/><circle cx="315" cy="162" r="70" fill="#ffce88"/>
- {[[98,91],[213,48],[434,98],[388,30],[147,152]].map(([x,y])=><path key={x} transform={'translate('+x+' '+y+')'} fill="white" d="M0-9L2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>)}
- <path fill="#ac99f5" d="M0 320L160 168 240 220 350 138 490 209V320Z"/><path fill="#7161c7" d="M53 320L200 219 265 260 356 208 490 128V320Z"/>
- <path fill="#322970" d="M65 320L188 274 272 189 315 171 360 218 490 272V320Z"/><path fill="#ffc78f" d="M315 171Q245 210 304 219T270 270Q203 286 257 320H335Q213 289 310 267T312 213Q266 206 315 171"/>
- <path stroke="white" strokeWidth="3" d="M315 172V109"/><path fill="#ff835f" d="M316 109l47 12-47 14Z"/><path fill="#211c51" d="M350 320L490 237V320ZM0 320L96 283 211 320Z"/></svg>
- <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><Sparkles size={17}/> STUDY STUDIO</div>
- <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5">What will you learn today?</h1>
+ })}/></div></div>
+ <div id="practice"> {signedIn()&&<MockExam key={"mock"+c.id} course={c} post={post} revise={i=>{open(c,i);requestAnimationFrame(()=>document.getElementById("lesson-content")?.scrollIntoView())}}/>} {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}</div>
+ <div id="challenge"> {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}</div>
+ <div id="award">{signedIn()&&<Certificate key={"cert"+c.id} completed={done(c).length} course={c} update={certificate=>patch(c,x=>({...x,certificate}))}/>}</div></>:<>
+ <section className={'hero '+(signedIn()?'member':'guest')}>
+ <Sky/>
+ <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><Sparkles size={17}/> AI STUDY STUDIO</div>
+ <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5"> {signedIn()?'What will you learn today?':<>Turn curiosity<br/><em>into a course.</em></>}</h1>
  {!signedIn()?<Join/>:<><form onSubmit={build} className="flex flex-wrap sm:flex-nowrap bg-white p-2 rounded-2xl text-slate-900">
  <input className="p-3 min-w-0 grow" aria-label="Course topic" placeholder="Enter a topic, like React Hooks" maxLength={120} value={topic} onChange={e=>type(e.target.value)} required/>
  <button className="primary" disabled={busy}>{busy?'Loading…':'Build course →'}</button></form>
  <div className="flex flex-wrap gap-2 mt-4">{['React Hooks','Photography','Ocean currents'].map(t=><button className="rounded-full border border-white/40 px-3 py-1 text-sm hover:bg-white/20" key={t} onClick={()=>type(t)}>{t}</button>)}</div>
  <p className="text-sm">{status?.guest?'Explore React Hooks below or sign in to build an AI course.':!status?'Checking course generation…':status.configured?'Your topic will be sent to Google Gemini.':'Offline mode · Add GEMINI_API_KEY to .env and refresh'}</p>{error&&<p role="alert">{error}</p>}</>}</div></section>
- {signedIn()&&<><ImportPdf post={post} created={course=>{set(old=>[course,...old]);open(course)}}/><div className="grid sm:grid-cols-3 gap-4 my-6">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
- <Analytics list={list} open={open}/>
- <Profile post={post} list={list} count={count} review={review} open={open}/>
- <Exam list={list} review={review}/>
- {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
- </>}<h2>{signedIn()?"My courses":"Free sample course"}</h2>
+ {signedIn()&&<><ImportPdf post={post} created={course=>{set(old=>[course,...old]);open(course)}}/><div className="stats">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
+ </>}
+ <div id="library"><div className="sectionTitle"><h2>{signedIn()?'My courses':'Try a sample course'}</h2></div>
+
  {!busy&&!list.length&&<p>Try React Hooks for a guided example.</p>}
- <Library list={list} set={set} open={open} done={done}/></>}
+ <Library list={list} set={set} open={open} done={done}/></div>
+ {!signedIn()?<Features/>:<><div id="progress"> <Analytics list={list} open={open}/>
+ <Profile post={post} list={list} count={count} review={review} open={open}/>
+ </div><div id="plan"><Exam list={list} review={review}/>
+ {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
+</div></>}
+ <footer>Learnova <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button></footer></>}
  </div>
 }
 function Lesson({c,n,finish,replace}){

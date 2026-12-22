@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 test.beforeEach(async({page})=>{
  const data={'quiz-42-0':JSON.stringify({score:1,missed:['Overfitting']})}
  await page.route('**/account',r=>r.fulfill({json:{enabled:true,videoSearch:true,owner:'test-user',values:data}}))
@@ -18,7 +18,7 @@ test('review preserves XP',async({page})=>{
  await page.getByText('Check keywords').click()
  await expect(page.getByText(/Both keywords/)).toBeVisible()
  await page.getByText('Mark complete').click()
- await page.locator('aside button').first().click()
+ await page.getByLabel('Jump to lesson').selectOption('0')
  await page.getByText('Continue',{exact:true}).click()
  await page.reload()
  await expect(page.getByText('20 XP')).toBeVisible()

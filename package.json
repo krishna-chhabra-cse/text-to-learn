@@ -16,7 +16,9 @@
   },
   "scripts": {
     "build": "vite build && node publish-local.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test accounts.test.mjs materials.test.mjs mock.test.mjs",
+    "test:browser": "playwright test guest.spec.mjs learnova.spec.mjs milestones.spec.mjs mock.spec.mjs layout.spec.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

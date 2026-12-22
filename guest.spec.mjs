@@ -1,10 +1,13 @@
 import {test,expect} from '@playwright/test'
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 const base=process.env.TEST_URL||'http://127.0.0.1:48126'
 test('public sample is read-only',async({page})=>{
  await page.goto(base)
+ const {enabled}=await (await page.request.get(base+'/account')).json()
+ if(enabled){
  await expect(page.getByText('Continue with Google')).toHaveAttribute('href','/google')
  await expect(page.getByText('Create account')).toHaveAttribute('href','/signup')
+ }else await expect(page.getByText(/Account creation is unavailable/)).toBeVisible()
  await expect(page.getByText('React Hooks',{exact:true})).toBeVisible()
  await expect(page.locator('form,textarea')).toHaveCount(0)
  await page.getByText('React Hooks',{exact:true}).click()
@@ -23,6 +26,10 @@ test('guest creation is rejected before provider calls',async({request})=>{
  }
 })
 test('Auth0 redirects use signup and Google',async({request})=>{
+ if(!(await (await request.get(base+'/account')).json()).enabled){
+  expect(process.env.TEST_URL).toBeFalsy()
+  return
+ }
  for(const [path,key,value] of [['signup','screen_hint','signup'],['google','connection','google-oauth2']]){
  const r=await request.get(base+'/'+path,{maxRedirects:0})
  expect(r.status()).toBe(302)

@@ -1,13 +1,13 @@
 import {liveStudent} from './live-student.mjs'
 import {test,expect} from '@playwright/test'
 test.beforeEach(liveStudent)
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 test.skip(!process.env.LIVE_AUDIO,'Requires Gemini, ElevenLabs')
 test('Hinglish playback',async({page})=>{
  test.setTimeout(145000)
  await page.goto('http://127.0.0.1:48126')
  await page.getByRole('button').filter({hasText:/machine learning/i}).first().click()
- await page.locator('aside button').first().click()
+ await page.getByLabel('Jump to lesson').selectOption('0')
  const response=page.waitForResponse(r=>r.url().includes('/listen/'),{timeout:130000})
  await page.getByText('Listen in Hinglish').click()
  const clip=await (await response).json()

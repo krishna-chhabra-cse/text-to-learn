@@ -5,7 +5,7 @@ export const signedIn=()=>Boolean(account?.owner)
 export function Join(){
  if(!account.enabled)return <p>Account creation is unavailable until Auth0 is configured.</p>
  return <div className="mt-5">
- <p>Sign in to create courses, quizzes and exam plans, and save your progress.</p>
+ <p>Start with a topic or PDF. Get nine lessons, Hinglish audio and a revision plan based on what you missed.</p>
  <div className="flex flex-wrap gap-3 items-center font-semibold">
  <a className="rounded-xl bg-white px-4 py-3 text-indigo-950 hover:bg-indigo-50" href="/google">Continue with Google</a>
  <a className="rounded-xl border border-white/60 px-4 py-3 hover:bg-white/10" href="/signup">Create account</a>
@@ -51,6 +51,6 @@ export function Account(){
  },[])
  if(!account.enabled)return <details className="text-sm"><summary className="cursor-pointer">Local mode</summary><p>Cloud sign-in needs Auth0 and MongoDB Atlas. See the README setup guide.</p></details>
  if(!account.owner)return <a href="/login" className="primary">Sign in</a>
- return <div className="flex items-center gap-3 text-sm flex-wrap"><b>{account.name||'My account'}</b>
+ return <div className="identity"><b>{account.name||'My account'}</b>
  {pending?'Saving…':changes.size?<button onClick={()=>changes.forEach((v,k)=>send(k,v))}>Unsaved · Retry</button>:<><span>{account.cloud?'Cloud saved':'Saved on this PC'}</span><a className="text-violet-700" href="/logout">Sign out</a></>}</div>
 }

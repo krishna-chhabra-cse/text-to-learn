@@ -25,11 +25,11 @@ export function Library({list,set,open,done}){
  return <>
  {signedIn()&&list.length>0&&<input className="w-full p-3 border border-slate-200 bg-white rounded-xl mb-4" type="search" aria-label="Search courses" placeholder="Search your courses" value={search} onChange={e=>{filter(e.target.value);edit(null)}} disabled={busy}/>}
  {!visible.length&&search&&<p>No courses match your search.</p>}
- <div className="grid gap-4 md:grid-cols-3">{visible.map(c=>{
+ <div className="shelves">{visible.map(c=>{
  const k=done(c).length
- return <div key={c.id} className="panel min-w-0 flex flex-col justify-between">
+ return <div key={c.id} className="panel bookCard min-w-0 flex flex-col justify-between">
  <button className="text-left hover:text-violet-700 transition" onClick={()=>open(c)} disabled={busy}>
- <Compass className="mb-4 text-violet-600"/><small>{c.mode} · {level(c)}</small><h3>{c.topic}</h3>
+ <span className="tile"><Compass size={23}/></span><small>{c.mode} · {level(c)}</small><h3>{c.topic}</h3>
  {signedIn()&&<progress max="9" value={k}/>}<div className="flex justify-between mt-3">{signedIn()?k+'/9 lessons':'9 lessons'} <b className="text-violet-700">{k===9?'Review & certificate':k?'Resume':'Start'} →</b></div></button>
  {signedIn()&&(action?.id===c.id?<form className="mt-4 border-t border-slate-200 pt-3" onSubmit={submit}>
  {action.method==='PATCH'?<label>Course title<input autoFocus value={title} maxLength={120} required onChange={e=>type(e.target.value)} className="block w-full border p-2 rounded-lg"/></label>:<p>Permanently delete this course, its notes, flashcards, quiz results, public certificate and earned XP? Your exam plan stays unchanged.</p>}

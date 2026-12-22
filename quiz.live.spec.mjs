@@ -1,7 +1,7 @@
 import {liveStudent} from './live-student.mjs'
 import {test,expect} from '@playwright/test'
 test.beforeEach(liveStudent)
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 test.skip(!process.env.LIVE_QUIZ, 'Requires Gemini')
 test('live quiz and targeted review',async({page})=>{
  test.setTimeout(90000)
@@ -39,7 +39,7 @@ test('tutor feedback and revision',async({page})=>{
  test.setTimeout(90000)
  await page.goto('http://127.0.0.1:48126')
  await page.getByRole('button').filter({hasText:/machine learning/i}).first().click()
- await page.locator('aside button').first().click()
+ await page.getByLabel('Jump to lesson').selectOption('0')
  const draft=page.getByLabel('Your explanation')
  await draft.fill('Machine learning uses data to find patterns, but it always predicts new examples perfectly.')
  const response=page.waitForResponse(r=>r.url().includes('/teach/'),{timeout:70000})

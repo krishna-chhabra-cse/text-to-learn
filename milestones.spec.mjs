@@ -4,7 +4,7 @@ import {localRepository,issue,lookup} from './accounts.mjs'
 import {readFileSync} from 'node:fs'
 import {extractText} from 'unpdf'
 const base=process.env.TEST_URL||'http://127.0.0.1:48126'
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 test('analytics to rich lessons, export, certification and revocation',async({page,context},info)=>{
  const db=new DatabaseSync(':memory:'),store=localRepository(db,'learner')
  const modules=['Values','Flow','Functions'].map((title,m)=>({title,lessons:[1,2,3].map(n=>({title:'Unit '+(m*3+n),text:'Keep a local value.',keys:['let','value']}))}))

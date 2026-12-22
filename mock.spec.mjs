@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test.use({channel:'msedge',viewport:{width:375,height:800}})
+test.use({viewport:{width:375,height:800}})
 const base=process.env.TEST_URL||'http://127.0.0.1:48126'
 const course={id:234,topic:'Ecology',modules:['Forests','Rivers','Deserts'].map((title,m)=>({
  title,lessons:[1,2,3].map(i=>({title:'Topic '+(m*3+i),keys:['life','water'],text:'Lesson text'}))

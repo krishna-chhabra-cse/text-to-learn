@@ -1,122 +1,59 @@
-# Architecture
+# How Learnova works
 
-This document shows the main parts of Text-to-Learn and how they talk to each other. It describes the **planned** design; code arrives from Week 2.
+[Back to the project](../README.md) · [Operating costs](costs.md)
 
-## 1. Big picture
-
-```mermaid
-flowchart LR
-    User([Student]) --> FE["Frontend<br/>React app on Vercel"]
-    FE -- "login" --> Auth0[Auth0]
-    FE -- "HTTPS + access token" --> BE["Backend<br/>Express API on Render"]
-    BE -- "verify token, get profile" --> Auth0
-    BE <--> DB[(MongoDB Atlas)]
-    BE --> Gemini["Gemini<br/>text and speech"]
-    BE --> YT[YouTube Data API]
-```
-
-| Part | Job |
-|---|---|
-| Frontend | Shows screens, sends requests, scores quizzes, creates the PDF in the browser |
-| Backend | Checks login, validates data, calls outside services, holds every secret key |
-| MongoDB Atlas | Stores users, courses, modules, lessons and study plans |
-| Auth0 | Handles sign-up and login, and issues access tokens |
-| Gemini | Writes outlines and lessons, translates to Hinglish, creates audio, gives Teach it back feedback |
-| YouTube Data API | Finds a video for a lesson |
-
-**Main rule: never trust the client.** The browser never holds a secret key and never talks to the database, Gemini or YouTube directly.
-
-## 2. Inside the backend
-
-A request passes through layers, and each layer has one job.
-
-```mermaid
-flowchart LR
-    Req([Request]) --> R[routes] --> M[middlewares] --> C[controllers] --> S[services] --> Mo[models] --> DB[(Database)]
-    S --> Ext[Gemini / YouTube]
-```
-
-| Folder | Job | Restaurant version |
-|---|---|---|
-| `routes/` | Lists which URL goes where | The menu |
-| `middlewares/` | Login check, input validation, error handling | The bouncer and order checker |
-| `controllers/` | Reads the request, calls services, sends the response | The waiter |
-| `services/` | The real work: generating, scheduling, calling outside services | The chefs |
-| `models/` | Shape of the data in the database | Pantry labels |
-| `utils/` | Small shared helpers | Kitchen tools |
-| `config/` | Environment variables and database connection | Opening-time setup |
-
-## 3. Inside the frontend
-
-| Folder | Job |
-|---|---|
-| `pages/` | One component per screen (home, course, lesson, planner) |
-| `components/` | Reusable pieces (sidebar, forms, lesson blocks, spinner, error message) |
-| `hooks/` | Reusable React logic |
-| `context/` | State shared across the app |
-| `utils/` | Helpers, such as the function that calls our API |
-
-## 4. Flow: generating a course
+The production deployment runs a static React client and an Express function on the same Vercel origin. The application uses an Auth0 session cookie. Browser requests carry a separate account identifier to catch stale tabs after an account switch. The server derives ownership from the signed-in identity.
 
 ```mermaid
 sequenceDiagram
-    actor S as Student
-    participant F as Frontend
-    participant B as Backend
-    participant G as Gemini
-    participant D as Database
-    S->>F: types a topic, clicks Generate
-    F->>B: send topic + access token
-    B->>B: check token and topic
-    B->>G: ask for a course outline as JSON
-    G-->>B: outline
-    B->>B: validate shape (3-6 modules, 3-5 lessons each)
-    B->>D: save course, modules, lesson titles
-    B-->>F: course
-    F-->>S: shows the syllabus
+    actor Student
+    participant App as React
+    participant API as Express
+    participant Auth as Auth0
+    participant DB as Atlas
+    participant AI as Gemini
+    Student->>App: Sign in
+    App->>API: GET /login or /google
+    API->>Auth: OpenID Connect redirect
+    Auth-->>API: Callback and session
+    App->>API: GET /account and /courses
+    API->>DB: Find records for this owner
+    DB-->>App: Progress and summaries via API
+    Student->>App: Submit topic or PDF
+    App->>API: POST /courses or /pdf
+    API->>API: Check session, quota and input
+    API->>AI: Request structured lessons
+    AI-->>API: Three modules with three lessons each
+    API->>API: Validate content
+    API->>DB: Save private course
+    API-->>App: Course without source pages
+    Student->>App: Complete lesson or exam
+    App->>API: POST /progress
+    API->>DB: Write per-account progress key
 ```
 
-If the AI's answer has the wrong shape, nothing is saved. The backend retries, and if it still fails the student sees a friendly error.
+## Code map
 
-## 5. Flow: opening a lesson
+| Area | Implementation |
+| --- | --- |
+| Navigation, topic builder and lesson view | [app.jsx](../client/app.jsx), [Design.jsx](../client/Design.jsx), [RichLesson.jsx](../client/RichLesson.jsx) |
+| Account snapshots, queued progress writes and retry | [Account.jsx](../client/Account.jsx) |
+| Session middleware, owner checks, limits, storage and credentials | [accounts.mjs](../accounts.mjs) |
+| Content generation, tutor, quizzes, audio and video | [server.mjs](../server.mjs) |
+| PDF extraction, page evidence and export | [materials.mjs](../materials.mjs), [Study.jsx](../client/Study.jsx), [notes.js](../client/notes.js) |
+| Timed attempts, mastery and certification | [MockExam.jsx](../client/MockExam.jsx), [Analytics.jsx](../client/Analytics.jsx), [Certificate.jsx](../client/Certificate.jsx) |
 
-```mermaid
-sequenceDiagram
-    participant F as Frontend
-    participant B as Backend
-    participant D as Database
-    participant G as Gemini
-    F->>B: request lesson
-    B->>B: check token and ownership
-    B->>D: find lesson
-    alt already written
-        D-->>B: saved content
-    else first time
-        B->>G: ask for lesson content as JSON
-        G-->>B: content
-        B->>B: validate
-        B->>D: save content
-    end
-    B-->>F: lesson
-```
+## Storage boundaries
 
-Lessons are written on first open, not all at once. The course appears quickly and AI quota is only spent on lessons that are read.
+- **Courses** contain owner-scoped modules, optional extracted PDF pages and optional certificate data. The API omits source pages from list responses. Uploaded PDF bytes are parsed in memory. The PDF chat checks quoted text against extracted pages before showing a citation.
+- **Progress** stores separate keys for lesson completion, quizzes, mock attempts, flashcards, challenges, study days and planning. Writes are queued in the browser. Last write wins across devices.
+- **Narration** sends a lesson to Gemini and the resulting script to ElevenLabs. Atlas stores finished clips outside the course summary. A repeat request for the same lesson and voice reuses the audio. A transcript and optional browser voice cover provider failures.
+- **Recommendations** send lesson titles and keywords to YouTube when requested. The client also accepts YouTube links and loads the privacy-enhanced embedded player.
+- **Public verification** uses a random credential ID. It returns only the display name, course title, issue date and ID. The server requires all nine completion indices before issuance. Revocation clears the record.
+- **Runtime storage** uses SQLite on disk in local mode and memory on Vercel for short-lived caches, including quizzes. Production persistence requires MongoDB. A cold start can invalidate transient caches.
 
-## 6. Flow: exam planner
+## Limits and release process
 
-```mermaid
-flowchart LR
-    A["Syllabus and material"] --> B["Gemini: list topics and sizes"]
-    B --> C["Student rates confidence"]
-    C --> D["Our scheduler code builds the timetable"]
-    D --> E{"Fits the free time?"}
-    E -- yes --> F[Show plan]
-    E -- no --> G["Show the gap: Plan A or Plan B"]
-```
+On Vercel, ordinary generation requests share daily limits of 30 per account and 200 across the app. Narration has separate limits of two new successful clips per account and ten globally, with six attempts per account and 30 globally per UTC day. These controls do not replace provider spending limits.
 
-The AI understands the material. Our own code does the scheduling, so results are repeatable and testable.
-
-## 7. Known limits
-
-- The free Render service sleeps when idle, so the first request after a break is slow. The frontend must show a clear loading state.
-- Gemini and YouTube have free usage limits, so results are saved and reused.
+[GitHub Actions](../.github/workflows/ci.yml) installs the lockfile, builds the app and runs unit and browser tests. Vercel builds from the connected main branch independently. Member browser tests use a temporary identity. A real Google sign-in and paid provider checks belong in a separate release check.
