@@ -1,7 +1,7 @@
 # Learnova
 
 [![Learnova CI](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml)
-[**Open Learnova**](https://learnova-aztask.vercel.app) · [Presentation](docs/Learnova.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
+[**Open Learnova**](https://www.text-to-learn.cv) · [Presentation](docs/Learnova.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
 
 Learnova turns a topic or a text PDF into a nine-lesson course. Students practice recall, explain an idea to an AI tutor and use their mistakes to choose what to study next.
 
@@ -35,7 +35,7 @@ Screenshots use sample student data. The theme follows the device until a studen
 
 ## Judge walkthrough
 
-Open the [sample lesson](https://learnova-aztask.vercel.app/#/courses/1/module/1/lesson/1) while signed out. Sign in to create a private course and try the following steps.
+Open the [sample lesson](https://www.text-to-learn.cv/#/courses/1/module/1/lesson/1) while signed out. Sign in to create a private course and try the following steps.
 
 1. Enter **Binary Search**. Look for a descriptive course title, three tags and a nine-lesson outline. Library search accepts the original prompt or a tag.
 2. Bookmark lesson two, refresh and use Back to revisit lesson one. A private link requires the same account.
