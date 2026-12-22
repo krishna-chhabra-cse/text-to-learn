@@ -69,3 +69,13 @@ Open a saved course and choose a 5, 10 or 15 minute exam. Gemini generates one m
 Each question is worth one point. Skips earn zero. Review the module scores, incorrect and skipped concepts, practice prompts and links to the corresponding lessons. A successful retake replaces the last attempt. Timing and scoring run in the browser for personal practice. This is unsuitable for proctored grading.
 
 Run node --test accounts.test.mjs materials.test.mjs mock.test.mjs and, with the local app running, npx playwright test. Set LIVE_QUIZ=1 and LIVE_AUDIO=1 to include live provider tests that use API credits with a temporary sample course. These tests simulate a signed-in account. If ElevenLabs is unavailable, students can still read the transcript or select a browser voice where supported.
+
+## Lessons, analytics and certificates
+
+New lessons include an objective, worked example, key takeaway and, where relevant, a highlighted code sample. Generated code is displayed as text and never executed. Open a previously saved lesson and choose **Add AI example and takeaway** to upgrade it with Gemini. The lesson and course PDFs include saved examples and code.
+
+**Learning analytics** uses the last seven calendar days of study activity across courses. Pick a course to see accuracy for each lesson, calculated from the most recent four-question quiz and one question per lesson from the last completed mock exam. Untested lessons are marked with a dash. The dashboard shows up to six recent exam scores from the last 30 saved results. The suggested daily task prioritizes the lowest accuracy, then untested lessons.
+
+After marking all nine lessons complete, reopen the course, enter a public display name and choose **Issue public certificate**. Issuing is optional. The server checks course ownership and saved completion, creates a unique credential ID and stores a snapshot of the name, course title and date on the course. Anyone with the verification URL can see those fields and the ID. The link verifies self-reported completion only. It does not verify identity or exam performance. Renaming the course leaves the issued credential unchanged. Revocation or course deletion disables the link. Downloaded copies remain with their recipients. LinkedIn sharing opens a composer and never posts automatically.
+
+Run npx playwright test milestones.spec.mjs mock.spec.mjs guest.spec.mjs learnova.spec.mjs for the main browser checks. The certificate workflow uses a temporary SQLite student and simulated API routing. Public missing-record checks use the configured site directly.

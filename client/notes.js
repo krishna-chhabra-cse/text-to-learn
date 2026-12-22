@@ -17,10 +17,10 @@ export async function downloadNotes(course,index,questions){
   pdf.text(String(pdf.getNumberOfPages()),550,813,{align:'right'})
   y=90
  }
- function write(value,size=12,bold=false,color=ink,keep=0){
+ function write(value,size=12,bold=false,color=ink,keep=0,mono=false){
   const height=size*1.5
   if(y+keep+height>780)page()
-  pdf.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(color)
+  pdf.setFont(mono?'courier':'helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(color)
   for(const para of value.split('\n')){
    const image=/[^\u0020-\u007e\u00a0-\u00ff]/.test(para)
    let lines
@@ -33,7 +33,7 @@ export async function downloadNotes(course,index,questions){
     }
    }else lines=pdf.splitTextToSize(para||' ',500)
    for(const line of lines){
-    if(y+height>780){page();pdf.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(color)}
+    if(y+height>780){page();pdf.setFont(mono?'courier':'helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(color)}
     if(image){
      canvas.width=1530;canvas.height=Math.ceil(height*3)
      ctx.scale(3,3);ctx.fillStyle=color;ctx.font=(bold?'bold ':'')+size+'px Inter, sans-serif'
@@ -54,7 +54,17 @@ export async function downloadNotes(course,index,questions){
   write(l.title,23,true)
   write('Key concepts',13,true,purple,28)
   write(l.keys.join('  /  '))
+  if(l.rich)write('Objective: '+l.rich.objective,12,true,ink,40)
   write(l.text)
+  if(l.rich){
+   write('Worked example',14,true,purple,42)
+   write(l.rich.example)
+   if(l.rich.code){
+    write(l.rich.language||'Code',11,true,purple,35)
+    write(l.rich.code,10,false,ink,0,true)
+   }
+   write('Takeaway: '+l.rich.takeaway,12,true)
+  }
   write('Recall practice',14,true,purple,48)
   write('Explain the lesson from memory and give a new example using '+l.keys.join(' and ')+'.')
   if(questions?.length){

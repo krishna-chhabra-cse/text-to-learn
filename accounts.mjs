@@ -2,7 +2,7 @@ import {summary} from './materials.mjs'
 import express from 'express'
 import oidc from 'express-openid-connect'
 import {MongoClient} from 'mongodb'
-import {randomInt,createHash} from 'node:crypto'
+import {randomInt,createHash,randomUUID} from 'node:crypto'
 import {existsSync} from 'node:fs'
 if(existsSync('.env'))process.loadEnvFile('.env')
 const {AUTH0_DOMAIN,AUTH0_CLIENT_ID,AUTH0_CLIENT_SECRET,SESSION_SECRET,MONGODB_URI}=process.env
@@ -24,6 +24,11 @@ export function repository(database,owner){
    const id=randomInt(10000000000,100000000000000)
    await courses.insertOne({_id:id,owner,created:new Date(),data})
    return id
+  },
+  async updateCourse(id,field,value){
+   const query={_id:id,owner}
+   if(field==='certificate'&&value)query['data.certificate']=null
+   return (await courses.updateOne(query,{$set:{['data.'+field]:value}})).matchedCount===1
   },
   async rename(id,topic){
    return (await courses.updateOne({_id:id,owner},{$set:{'data.topic':topic}})).matchedCount===1
@@ -52,6 +57,13 @@ export function localRepository(db,owner){
    db.prepare('INSERT INTO personal VALUES(?,?,?)').run(id,owner,JSON.stringify(data))
    return id
   },
+  updateCourse(id,field,value){
+   const data=this.get(id)
+   if(!data||(field==='certificate'&&value&&data.certificate))return false
+   const parts=field.split('.'),last=parts.pop()
+   parts.reduce((obj,k)=>obj[k],data)[last]=value
+   return !!db.prepare('UPDATE personal SET data=? WHERE id=? AND owner=?').run(JSON.stringify(data),id,owner).changes
+  },
   rename(id,topic){
    const data=this.get(id)
    if(!data)return false
@@ -71,6 +83,24 @@ export function localRepository(db,owner){
   }
  }
 }
+export async function issue(store,id,name){
+ const course=await store.get(id)
+ if(!course)return null
+ if(course.certificate)return course.certificate
+ if(typeof name!=='string'||!name.trim()||name.length>70||/[\x00-\x1f]/.test(name))return null
+ const done=JSON.parse((await store.load())['done-'+id]||'[]')
+ if(!Array.isArray(done)||!Array.from({length:9},(_,i)=>i).every(i=>done.includes(i)))return null
+ const certificate={id:randomUUID(),name:name.trim(),topic:course.topic,date:new Date().toISOString().slice(0,10)}
+ if(await store.updateCourse(id,'certificate',certificate))return certificate
+ return (await store.get(id))?.certificate
+}
+export async function lookup(db,database,id){
+ if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return null
+ if(database)return (await database.collection('courses').findOne({'data.certificate.id':id},{projection:{'data.certificate':1}}))?.data.certificate
+ localRepository(db,'')
+ const row=db.prepare("SELECT json_extract(data,'$.certificate') AS cert FROM personal WHERE json_extract(data,'$.certificate.id')=?").get(id)
+ return row&&JSON.parse(row.cert)
+}
 export function application(db,handler){
  const app=express()
  if(hosted)app.set('trust proxy',1)
@@ -83,6 +113,12 @@ export function application(db,handler){
  })
  app.use('/pdf',express.json({limit:'3mb'}))
  app.use(express.json({limit:'256kb'}))
+ app.get('/verify/:id',async(req,res)=>{
+  const cert=await lookup(db,cloud,req.params.id)
+  res.set('X-Robots-Tag','noindex')
+  if(!cert)return res.sendStatus(404)
+  res.json(cert)
+ })
  if(enabled)app.use(oidc.auth({
   authRequired:false,auth0Logout:true,baseURL:origin,secret:SESSION_SECRET,
   issuerBaseURL:'https://'+AUTH0_DOMAIN,clientID:AUTH0_CLIENT_ID,clientSecret:AUTH0_CLIENT_SECRET,
@@ -100,7 +136,7 @@ export function application(db,handler){
   if(req.path==='/account')return res.json({enabled,videoSearch:Boolean(process.env.YOUTUBE_API_KEY),cloud:!!cloud,owner,name:user?.name||user?.email,values:owner?await req.store.load():{}})
   if((req.headers['x-account']||null)!==owner)return res.status(401).json({error:'Account changed. Refresh the page.'})
   if(!owner&&!(req.method==='GET'&&['/courses','/status'].includes(req.path)))return res.status(401).json({error:'Sign in to create study materials.'})
-  if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'){
+  if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'&&!req.path.startsWith('/certificates/')){
    const day=new Date().toISOString().slice(0,10)
    const usage=cloud.collection('dailyUsage')
    const audio=req.path.startsWith('/listen/')
@@ -121,6 +157,14 @@ export function application(db,handler){
   if(!req.store)return res.sendStatus(401)
   await req.store.save(req.body.key,req.body.value)
   res.sendStatus(204)
+ })
+ app.post('/certificates/:id',async(req,res)=>{
+  const cert=await issue(req.store,Number(req.params.id),req.body?.name)
+  if(!cert)return res.status(409).json({error:'Check the name and wait for all nine lessons to save.'})
+  res.json(cert)
+ })
+ app.delete('/certificates/:id',async(req,res)=>{
+  res.sendStatus(await req.store.updateCourse(Number(req.params.id),'certificate',null)?204:404)
  })
  app.all('/courses/:id',async(req,res)=>{
   const id=Number(req.params.id)

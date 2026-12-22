@@ -1,4 +1,7 @@
 import MockExam from './MockExam'
+import RichLesson from './RichLesson'
+import Analytics from './Analytics'
+import {Certificate,Verify} from './Certificate'
 import {Library} from './Library'
 import {Downloads,Videos} from './Resources'
 import {Study,ImportPdf} from './Study.jsx'
@@ -33,6 +36,10 @@ function App(){
  update();window.addEventListener('focus',update)
  return ()=>window.removeEventListener('focus',update)
  },[])
+ function patch(course,change){
+  const apply=x=>x?.id===course.id?change(x):x
+  set(old=>old.map(apply));select(apply)
+ }
  function open(course,i){
  select(course);jump(i??(course?Math.max(0,lessons(course).findIndex((_,j)=>!done(course).includes(j))):0));window.scrollTo(0,0)
  }
@@ -60,6 +67,7 @@ function App(){
  {c?<><button className="text-violet-700 mb-6" onClick={()=>open(null)}>Dashboard</button>
  <small>{c.mode} · {done(c).length}/9 completed</small><h2>{c.topic}</h2><p>{c.description}</p>
  {signedIn()&&<Downloads course={c}/>}
+ {signedIn()&&<Certificate key={"cert"+c.id} completed={done(c).length} course={c} update={certificate=>patch(c,x=>({...x,certificate}))}/>}
  {signedIn()&&<MockExam key={"mock"+c.id} course={c} post={post} revise={i=>{open(c,i);requestAnimationFrame(()=>document.getElementById("lesson-content")?.scrollIntoView())}}/>}
  {signedIn()&&<Study key={"study"+c.id} course={c} post={post}/>}
  {signedIn()&&<Tree key={c.id} c={c} n={n} open={open} post={post}/>}
@@ -69,7 +77,11 @@ function App(){
  return <button key={i} className={'flex gap-3 items-center w-full text-left p-3 rounded-xl '+(n===i?'bg-violet-100':'hover:bg-white')} onClick={()=>open(c,i)}>
  <span className="rounded-full bg-white size-8 shrink-0 grid place-items-center">{done(c).includes(i)?<Check color="green"/>:i+1}</span>{l.title}</button>
  })}</div>)}</aside>
- <div id="lesson-content" className="min-w-0"><Lesson key={c.id+'-'+n} c={c} n={n} finish={finish}/></div></div></>:<>
+ <div id="lesson-content" className="min-w-0"><Lesson key={c.id+'-'+n} c={c} n={n} finish={finish} replace={rich=>patch(c,x=>{
+ const copy=structuredClone(x)
+ copy.modules[Math.floor(n/3)].lessons[n%3].rich=rich
+ return copy
+ })}/></div></div></>:<>
  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#302666] to-[#8170de] p-7 md:p-12 text-white">
  <svg className="absolute bottom-0 right-0 h-full opacity-25 md:opacity-100" viewBox="0 0 490 320" aria-hidden="true">
  <circle cx="315" cy="162" r="119" fill="#ffffff0d"/><circle cx="315" cy="162" r="93" fill="#ffffff10"/><circle cx="315" cy="162" r="70" fill="#ffce88"/>
@@ -85,6 +97,7 @@ function App(){
  <div className="flex flex-wrap gap-2 mt-4">{['React Hooks','Photography','Ocean currents'].map(t=><button className="rounded-full border border-white/40 px-3 py-1 text-sm hover:bg-white/20" key={t} onClick={()=>type(t)}>{t}</button>)}</div>
  <p className="text-sm">{status?.guest?'Explore React Hooks below or sign in to build an AI course.':status?.configured?'Your topic will be sent to Google Gemini.':'Offline mode · Add GEMINI_API_KEY to .env and refresh'}</p>{error&&<p role="alert">{error}</p>}</>}</div></section>
  {signedIn()&&<><ImportPdf post={post} created={course=>{set(old=>[course,...old]);open(course)}}/><div className="grid sm:grid-cols-3 gap-4 my-6">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
+ <Analytics list={list} open={open}/>
  <Profile post={post} list={list} count={count} review={review} open={open}/>
  <Exam list={list} review={review}/>
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
@@ -93,7 +106,7 @@ function App(){
  <Library list={list} set={set} open={open} done={done}/></>}
  </div>
 }
-function Lesson({c,n,finish}){
+function Lesson({c,n,finish,replace}){
  const [quiz,setQuiz]=state([])
  const l=lessons(c)[n],query=encodeURIComponent(c.topic+' '+l.title)
  const [hidden,hide]=state(false),[answer,write]=state(''),[message,show]=state(''),[review,set]=state(null),[busy,wait]=state(false)
@@ -109,7 +122,7 @@ function Lesson({c,n,finish}){
  }
  return <article className="panel self-start">
  <small>Lesson {n+1} · {done(c).includes(n)?'Completed':'20 XP'}</small><h2>{l.title}</h2>
- <div className={hidden?'hidden print:block':''}><p className="whitespace-pre-wrap">{l.text}</p><b>{l.keys.join(' · ')}</b></div>
+ <div className={hidden?'hidden print:block':''}><RichLesson course={c} index={n} post={post} replace={replace}/></div>
  {signedIn()&&<nav className="flex gap-5 my-6 text-violet-700 flex-wrap"><a href={'https://www.google.com/search?q='+query} target="_blank" rel="noreferrer">Reading ↗</a><Downloads course={c} index={n} quiz={quiz}/><button onClick={()=>window.print()} aria-label="Print or save PDF"><Printer size={20}/></button></nav>}
  {!signedIn()?<div className="bg-indigo-950 rounded-xl p-5 text-white"><b>Ready to practice?</b><Join/></div>:<><Videos course={c} index={n} post={post}/>
  <Listen c={c} n={n}/>
@@ -160,7 +173,9 @@ function Quiz({c,n,setQuiz}){
  </>}</section>
 }
 const root=createRoot(document.getElementById('root'))
-initialize().then(()=>root.render(<App/>)).catch(()=>root.render(<div className="panel">Account unavailable. Check your connection and refresh. <a href="/logout">Sign out</a></div>))
+const verifyId=new URLSearchParams(location.search).get('verify')
+if(verifyId)root.render(<Verify id={verifyId}/>)
+else initialize().then(()=>root.render(<App/>)).catch(()=>root.render(<div className="panel">Account unavailable. Check your connection and refresh. <a href="/logout">Sign out</a></div>))
 
 function BrowserVoice({script}){
  const [speaking,play]=state(false),[error,warn]=state(false)

@@ -75,4 +75,7 @@ test('mock exam resumes, scores, directs revision, retries and expires',async({p
  await click('Confirm submission')
  await expect(exam.getByText('9/9 · 100%')).toBeVisible()
  await expect(exam.getByText(/Full marks/)).toBeVisible()
+ await click('Dashboard')
+ const analytics=page.locator('section').filter({hasText:'Learning analytics'})
+ for(const score of ['1/9','0/9','9/9'])await expect(analytics.getByText(score,{exact:true})).toBeVisible()
 })

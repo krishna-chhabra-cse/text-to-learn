@@ -17,7 +17,7 @@ test('guest creation is rejected before provider calls',async({request})=>{
  const r=await request.fetch(base+'/courses/1',{method,data:{topic:'sample'}})
  expect(r.status(),method).toBe(401)
  }
- for(const path of ['videos/1/0','pdf','study/1','courses','progress','teach/1/0','quiz/1/0','listen/1/0','coach']){
+ for(const path of ['certificates/1','videos/1/0','pdf','study/1','courses','progress','teach/1/0','quiz/1/0','listen/1/0','coach']){
  const r=await request.post(base+'/'+path,{data:{topic:'sample'}})
  expect(r.status(),path).toBe(401)
  }
@@ -30,4 +30,14 @@ test('Auth0 redirects use signup and Google',async({request})=>{
  expect(u.searchParams.get(key)).toBe(value)
  expect(u.searchParams.get('redirect_uri')).toBe(base+'/callback')
  }
+})
+
+test('unknown public certificate has no private data',async({page,request})=>{
+ const id='00000000-0000-4000-8000-000000000000'
+ const result=await request.get(base+'/verify/'+id)
+ expect(result.status()).toBe(404)
+ expect(result.headers()['x-robots-tag']).toBe('noindex')
+ await page.goto(base+'/?verify='+id)
+ await expect(page.getByText('Certificate not found or revoked.')).toBeVisible()
+ await expect(page.getByText('My courses')).toHaveCount(0)
 })

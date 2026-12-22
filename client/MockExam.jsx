@@ -1,5 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {Timer,GraduationCap} from 'lucide-react'
+import {scoreHistory} from './Analytics'
+import {activity} from './Game'
 import {storageAPI} from './Account.jsx'
 
 function report(attempt,course){
@@ -49,6 +51,12 @@ export default function MockExam({course,post,revise}){
  const active=attempt&&!attempt.finished
  const deadline=active?attempt.deadline:0
  function save(next){
+  next.history=scoreHistory(attempt)
+  if(next.finished){
+   const {score,rows}=report(next,course)
+   next.history=[...next.history,{score,correct:rows.map(r=>r.correct),date:Math.min(Date.now(),next.deadline)}].slice(-30)
+   activity()
+  }
   storageAPI.setItem(key,JSON.stringify(next))
   set(next)
  }
@@ -98,7 +106,7 @@ export default function MockExam({course,post,revise}){
  <p className="text-sm">The timer continues if you leave. Unanswered questions count as incorrect.</p>
  </div>:<>
  {attempt&&<Results attempt={attempt} course={course} revise={revise}/>}
- <p>Nine questions, one per lesson. The timer starts when your questions are ready and submits automatically at zero.{attempt?' A new test replaces this result.':''}</p>
+ <p>Nine questions, one per lesson. The timer starts when your questions are ready and submits automatically at zero.{attempt?' A new test replaces the answer review. Your score stays in analytics.':''}</p>
  <div className="flex gap-3 flex-wrap items-center">
  <select className="rounded-xl border p-3" aria-label="Exam duration" disabled={busy} value={minutes} onChange={e=>duration(Number(e.target.value))}>
  {[5,10,15].map(n=><option key={n} value={n}>{n} minutes</option>)}</select>
