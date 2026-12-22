@@ -1,7 +1,14 @@
+import {existsSync,readFileSync} from 'node:fs'
+import {parseEnv} from 'node:util'
 import {DatabaseSync} from 'node:sqlite'
 
 // Keep live provider tests independent of real student accounts and saved courses.
 export async function liveStudent({page}){
+ // The in-memory server emulates Vercel but must use the project's local narration key.
+ if(!process.env.VERCEL&&existsSync('.env')){
+  const key=parseEnv(readFileSync('.env','utf8')).ELEVENLABS_API_KEY
+  if(key)process.env.ELEVENLABS_API_KEY=key
+ }
  process.env.VERCEL='1'
  const {handler}=await import('./server.mjs')
  const {localRepository}=await import('./accounts.mjs')

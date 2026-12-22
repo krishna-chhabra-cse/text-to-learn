@@ -7,7 +7,7 @@ function settings(){
  let env={}
  try {env=parseEnv(readFileSync(new URL('./.env',import.meta.url),'utf8'))}
  catch(e){if(e.code!=='ENOENT')throw e}
- return {voiceKey:(process.env.ELEVENLABS_API_KEY||env.ELEVENLABS_API_KEY||'').trim(),voice:process.env.ELEVENLABS_VOICE_ID||env.ELEVENLABS_VOICE_ID||'JBFqnCBsd6RMkjVDRZzb',key:(process.env.GEMINI_API_KEY||env.GEMINI_API_KEY||'').trim(),model:process.env.GEMINI_MODEL||env.GEMINI_MODEL||'gemini-3.1-flash-lite'}
+ return {voiceKey:((!process.env.VERCEL&&env.ELEVENLABS_API_KEY)||process.env.ELEVENLABS_API_KEY||'').trim(),voice:process.env.ELEVENLABS_VOICE_ID||env.ELEVENLABS_VOICE_ID||'JBFqnCBsd6RMkjVDRZzb',key:(process.env.GEMINI_API_KEY||env.GEMINI_API_KEY||'').trim(),model:process.env.GEMINI_MODEL||env.GEMINI_MODEL||'gemini-3.1-flash-lite'}
 }
 const db=new DatabaseSync(process.env.VERCEL?':memory:':process.env.COURSE_DB || 'courses.sqlite')
 db.exec('CREATE TABLE IF NOT EXISTS courses(id INTEGER PRIMARY KEY, data TEXT)')
