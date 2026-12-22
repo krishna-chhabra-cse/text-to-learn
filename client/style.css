@@ -63,10 +63,7 @@ summary{cursor:pointer}
 .hero p{color:#e0e1fa;line-height:1.6;max-width:480px}
 .guest p{font-size:17px;margin-bottom:24px}
 .hero .text-violet-200{color:#c8c6ff}
-.hero a.bg-white,article a.bg-white{background:white;color:#171a37}
 .hero a{font-size:14px}
-.hero a:first-child{display:flex;gap:9px;align-items:center}
-.hero a:first-child:before{content:"G";color:#316bd6;font-size:17px;font-weight:700}
 .hero form{background:var(--card);color:var(--ink);box-shadow:0 8px 28px #0b073033}
 .hero form input{background:none}
 .hero form+div button:hover{background:#ffffff1a}
@@ -121,7 +118,6 @@ footer{font-size:14px;border-top:1px solid var(--line);padding:24px 0;margin-top
 .sky,.member .sky{width:200px;right:-45px;top:-15px;bottom:auto;opacity:.52}
 .hero h1{max-width:85%}.hero p{max-width:none}
 .hero form .primary{width:100%}.hero form input{width:100%;font-size:16px}
-.hero a:first-child{justify-content:center;width:100%}
 .benefits{grid-template-columns:1fr;gap:20px}.benefits>div{display:grid;grid-template-columns:44px 1fr;gap:0 15px}.benefits h3{margin:0}.benefits p{grid-column:2;margin:0}
 .mast{row-gap:10px}.jump{gap:2px;justify-content:space-between}.jump button{font-size:13px;padding:9px 5px;gap:4px}
 .jump button:only-child{margin:auto}.brand{font-size:21px;gap:6px}.brand span{width:34px;height:34px}
@@ -178,3 +174,32 @@ input,select,textarea{min-width:0;font-size:16px}
  .shell:has(.reading) :is(#lesson-content,#challenge,#practice,#award){scroll-margin-top:16px}
 }
 @media print{.theme{display:none}}
+.join-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.auth-action{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;font-size:14px;line-height:1.25;font-weight:600;letter-spacing:-.01em;border-radius:12px;border:1px solid transparent;transition:box-shadow .18s,background .18s,transform .18s}
+.google-auth{color:#161928;background:#fff;box-shadow:0 3px 9px #08092026}
+.google-auth:hover{background:#f2f5ff}
+.signup-auth{background:#ffffff0c;border-color:#ffffff82;color:#fff}
+.signup-auth:hover{background:#ffffff22;border-color:white}
+.login-auth{background:var(--ink);color:var(--base);min-height:40px;border-radius:11px}
+.auth-action:hover{transform:translateY(-1px);box-shadow:0 4px 15px #0b112e21}
+.hero{background:radial-gradient(ellipse at 84% 66%,#725ed1 0,transparent 46%),linear-gradient(115deg,#10132d 12%,#212053 60%,#34316c);border:1px solid #ffffff18}
+.guest h1{font-size:clamp(42px,4.45vw,64px)}
+.guest p{max-width:450px;color:#d9daee}
+.hero .text-violet-200{letter-spacing:.16em;font-size:11px}
+.mast .jump button{font-weight:500}
+.bookCard h3{letter-spacing:-.03em}
+.bookCard>div:last-child{font-size:13px}
+.reader aside>div{border-left:1px solid var(--line);padding-left:14px}
+.reader aside button{font-weight:500}
+.reader aside .bg-violet-100{color:var(--accent)}
+#lesson-content article>div:first-of-type>div:first-child{border-left:3px solid #9077ec;border-radius:0 12px 12px 0}
+#lesson-content article>div:first-of-type>p{font-size:17px;line-height:1.8}
+#lesson-content nav{border-block:1px solid var(--line);padding-block:16px;font-size:14px}
+@media(max-width:760px){
+ .guest h1{font-size:clamp(27px,7.65vw,42px)}
+ .join-actions{display:grid;grid-template-columns:1fr;gap:10px}
+ .join-actions .auth-action{width:100%;padding:0 10px}
+ .login-auth{padding:0 15px}
+ .guest .sky{top:-22px;right:-58px;width:184px}
+}
+@media(prefers-reduced-motion:reduce){.auth-action:hover,.bookCard:hover{transform:none}}

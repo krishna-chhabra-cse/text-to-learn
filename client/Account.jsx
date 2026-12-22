@@ -1,3 +1,4 @@
+import {Button,GoogleMark} from './Button'
 import React,{useState,useEffect} from 'react'
 let account
 export const videoSearchEnabled=()=>Boolean(account?.videoSearch)
@@ -6,10 +7,9 @@ export function Join(){
  if(!account.enabled)return <p>Account creation is unavailable until Auth0 is configured.</p>
  return <div className="mt-5">
  <p>Start with a topic or PDF. Get nine lessons, Hinglish audio and a revision plan based on what you missed.</p>
- <div className="flex flex-wrap gap-3 items-center font-semibold">
- <a className="rounded-xl bg-white px-4 py-3 text-indigo-950 hover:bg-indigo-50" href="/google">Continue with Google</a>
- <a className="rounded-xl border border-white/60 px-4 py-3 hover:bg-white/10" href="/signup">Create account</a>
- <a className="underline underline-offset-4" href="/login">Sign in</a>
+ <div className="join-actions">
+ <Button asChild variant="google"><a href="/google"><GoogleMark/>Continue with Google</a></Button>
+ <Button asChild variant="outline"><a href="/signup">Create account <span aria-hidden="true">→</span></a></Button>
  </div></div>
 }
 export async function initialize(){
@@ -50,7 +50,7 @@ export function Account(){
  return ()=>window.removeEventListener('sync-status',listener)
  },[])
  if(!account.enabled)return <details className="text-sm"><summary className="cursor-pointer">Local mode</summary><p>Cloud sign-in needs Auth0 and MongoDB Atlas. See the README setup guide.</p></details>
- if(!account.owner)return <a href="/login" className="primary">Sign in</a>
+ if(!account.owner)return <Button asChild><a href="/login">Sign in</a></Button>
  return <div className="identity"><b>{account.name||'My account'}</b>
  {pending?'Saving…':changes.size?<button onClick={()=>changes.forEach((v,k)=>send(k,v))}>Unsaved · Retry</button>:<><span>{account.cloud?'Cloud saved':'Saved on this PC'}</span><a className="text-violet-700" href="/logout">Sign out</a></>}</div>
 }

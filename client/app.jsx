@@ -89,8 +89,8 @@ function App(){
  <div id="award">{signedIn()&&<Certificate key={"cert"+c.id} completed={done(c).length} course={c} update={certificate=>patch(c,x=>({...x,certificate}))}/>}</div></>:<>
  <section className={'hero '+(signedIn()?'member':'guest')}>
  <Sky/>
- <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><Sparkles size={17}/> AI STUDY STUDIO</div>
- <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5"> {signedIn()?'What will you learn today?':<>Turn curiosity<br/><em>into a course.</em></>}</h1>
+ <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><Sparkles size={17}/> LEARNOVA STUDIO</div>
+ <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5"> {signedIn()?'What will you learn today?':<>What do you want<br/><em>to learn?</em></>}</h1>
  {!signedIn()?<Join/>:<><form onSubmit={build} className="flex flex-wrap sm:flex-nowrap bg-white p-2 rounded-2xl text-slate-900">
  <input className="p-3 min-w-0 grow" aria-label="Course topic" placeholder="Enter a topic, like React Hooks" maxLength={120} value={topic} onChange={e=>type(e.target.value)} required/>
  <button className="primary" disabled={busy}>{busy?'Loading…':'Build course →'}</button></form>
