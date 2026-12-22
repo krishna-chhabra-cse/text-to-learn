@@ -11,6 +11,26 @@ const hosted=!!process.env.VERCEL
 const origin=process.env.APP_ORIGIN||'http://127.0.0.1:48126'
 const cloud=enabled&&MONGODB_URI?new MongoClient(MONGODB_URI,{serverSelectionTimeoutMS:7000}).db('learnova'):null
 
+// Reserve before calling providers. Failed attempts only consume the retry budget.
+export async function meteredAudio(usage,owner,generate){
+ const day=new Date().toISOString().slice(0,10)
+ const held=[]
+ let completed=false
+ try{
+  for(const [kind,who,limit] of [['attempt',owner,6],['attempt','total',30],['clip',owner,2],['clip','total',10]]){
+   const _id=day+':narration:'+kind+':'+who
+   const row=await usage.findOneAndUpdate({_id},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
+   if(kind==='clip')held.push(_id)
+   if(row.count>limit)return {limited:true,error:'Daily narration limit reached. Replay a saved clip or try after 00:00 UTC.'}
+  }
+  const result=await generate()
+  completed=Boolean(result.audio)
+  return result
+ }finally{
+  if(!completed&&held.length)await usage.updateMany({_id:{$in:held}},{$inc:{count:-1}})
+ }
+}
+
 export function courseKeys(id){
  return ['done-'+id,'wins-'+id,'deck-'+id,'mock-'+id,...Array.from({length:9},(_,i)=>'quiz-'+id+'-'+i)]
 }
@@ -18,8 +38,19 @@ export function repository(database,owner){
  const courses=database.collection('courses')
  const progress=database.collection('progress')
  return {
-  async list(){return (await courses.find({owner}).sort({created:-1}).toArray()).map(x=>({...summary(x.data),id:x._id}))},
-  async get(id){return (await courses.findOne({_id:id,owner}))?.data},
+  async list(){return (await courses.find({owner},{projection:{data:1}}).sort({created:-1}).toArray()).map(x=>({...summary(x.data),id:x._id}))},
+  async get(id){return (await courses.findOne({_id:id,owner},{projection:{data:1}}))?.data},
+  async narration(id,n,voice,generate){
+   const field='clips.'+n
+   const cached=(await courses.findOne({_id:id,owner},{projection:{[field]:1}}))?.clips?.[n]
+   if(cached?.voice===voice)return {script:cached.script,audio:Buffer.from(cached.mp3,'base64')}
+   const result=hosted?await meteredAudio(database.collection('dailyUsage'),owner,generate):await generate()
+   if(result.audio){
+    const clip={voice,script:result.script,mp3:Buffer.from(result.audio).toString('base64')}
+    await courses.updateOne({_id:id,owner},{$set:{[field]:clip}})
+   }
+   return result
+  },
   async add(data){
    const id=randomInt(10000000000,100000000000000)
    await courses.insertOne({_id:id,owner,created:new Date(),data})
@@ -136,12 +167,11 @@ export function application(db,handler){
   if(req.path==='/account')return res.json({enabled,videoSearch:Boolean(process.env.YOUTUBE_API_KEY),cloud:!!cloud,owner,name:user?.name||user?.email,values:owner?await req.store.load():{}})
   if((req.headers['x-account']||null)!==owner)return res.status(401).json({error:'Account changed. Refresh the page.'})
   if(!owner&&!(req.method==='GET'&&['/courses','/status'].includes(req.path)))return res.status(401).json({error:'Sign in to create study materials.'})
-  if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'&&!req.path.startsWith('/certificates/')){
+  if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'&&!req.path.startsWith('/certificates/')&&!req.path.startsWith('/listen/')){
    const day=new Date().toISOString().slice(0,10)
    const usage=cloud.collection('dailyUsage')
-   const audio=req.path.startsWith('/listen/')
-   for(const [who,max] of [[owner,audio?2:30],['total',audio?10:200]]){
-    const row=await usage.findOneAndUpdate({_id:day+':'+who+':'+audio},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
+   for(const [who,max] of [[owner,30],['total',200]]){
+    const row=await usage.findOneAndUpdate({_id:day+':'+who+':false'},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
     if(row.count>max)return res.status(429).json({error:'Daily request limit reached. Try again tomorrow.'})
    }
   }

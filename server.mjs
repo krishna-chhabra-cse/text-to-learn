@@ -244,10 +244,15 @@ export async function handler(req,res){
  }
  const listen=req.url.match(/^\/listen\/(\d+)\/([0-8])$/)
  if(listen&&req.method==='POST'&&req.headers['content-type']==='application/json'){
-  const token=req.url
-  if(!pending.has(token))pending.set(token,narrate(+listen[1],+listen[2],req.course).finally(()=>pending.delete(token)))
+  const id=Number(listen[1]),n=Number(listen[2]),token='listen/'+id+'/'+n
+  if(!pending.has(token)){
+   const generate=()=>narrate(id,n,req.course)
+   const task=req.store?.narration?req.store.narration(id,n,settings().voice,generate):generate()
+   pending.set(token,task.finally(()=>pending.delete(token)))
+  }
   try{
-   const {script,audio,error}=await pending.get(token)
+   const {script,audio,error,limited}=await pending.get(token)
+   if(limited)return res.status(429).json({error})
    return res.end(JSON.stringify({script,error,audio:audio&&Buffer.from(audio).toString('base64')}))
   }catch(e){return res.writeHead(502).end(JSON.stringify({error:e.message==='script'?'Try again for a shorter Hindi script.':'Could not prepare narration. '+(e.apiStatus||e.name)}))}
  }

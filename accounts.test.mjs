@@ -86,3 +86,30 @@ test('only completed owned courses issue public records and revocation invalidat
  assert.ok(!await lookup(db,null,renewed.id))
  db.close()
 })
+
+test('audio failures release reservations and successful clips stay capped',async()=>{
+ const {meteredAudio}=await import('./accounts.mjs')
+ const counts=new Map()
+ const usage={
+  findOneAndUpdate({_id}){const count=(counts.get(_id)||0)+1;counts.set(_id,count);return {count}},
+  updateMany({_id}){for(const k of _id.$in)counts.set(k,counts.get(k)-1)}
+ }
+ const run=fn=>meteredAudio(usage,'a',fn)
+ await assert.rejects(run(async()=>{throw Error('timeout')}))
+ await run(async()=>({script:'No audio'}))
+ const generate=async()=>({audio:Buffer.from('mp3')})
+ assert.ok((await run(generate)).audio)
+ assert.ok((await run(generate)).audio)
+ assert.equal((await run(generate)).limited,true)
+ assert.equal([...counts].find(([id])=>id.endsWith(':clip:a'))[1],2)
+})
+test('owner replays a saved clip without another generation',async()=>{
+ const data={_id:1,owner:'a',clips:{}}
+ const db={collection:()=>({
+  findOne:({owner})=>owner===data.owner?data:null,
+  updateOne:(q,op)=>{data.clips[0]=op.$set['clips.0']}
+ })}
+ const repo=repository(db,'a')
+ const first=await repo.narration(1,0,'voice',async()=>({script:'test',audio:Buffer.from('clip')}))
+ assert.deepEqual(await repo.narration(1,0,'voice',()=>assert.fail()),first)
+})

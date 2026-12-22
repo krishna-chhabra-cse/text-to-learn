@@ -95,7 +95,7 @@ function App(){
  <input className="p-3 min-w-0 grow" aria-label="Course topic" placeholder="Enter a topic, like React Hooks" maxLength={120} value={topic} onChange={e=>type(e.target.value)} required/>
  <button className="primary" disabled={busy}>{busy?'Loading…':'Build course →'}</button></form>
  <div className="flex flex-wrap gap-2 mt-4">{['React Hooks','Photography','Ocean currents'].map(t=><button className="rounded-full border border-white/40 px-3 py-1 text-sm hover:bg-white/20" key={t} onClick={()=>type(t)}>{t}</button>)}</div>
- <p className="text-sm">{status?.guest?'Explore React Hooks below or sign in to build an AI course.':status?.configured?'Your topic will be sent to Google Gemini.':'Offline mode · Add GEMINI_API_KEY to .env and refresh'}</p>{error&&<p role="alert">{error}</p>}</>}</div></section>
+ <p className="text-sm">{status?.guest?'Explore React Hooks below or sign in to build an AI course.':!status?'Checking course generation…':status.configured?'Your topic will be sent to Google Gemini.':'Offline mode · Add GEMINI_API_KEY to .env and refresh'}</p>{error&&<p role="alert">{error}</p>}</>}</div></section>
  {signedIn()&&<><ImportPdf post={post} created={course=>{set(old=>[course,...old]);open(course)}}/><div className="grid sm:grid-cols-3 gap-4 my-6">{[[list.length,'Courses'],[count,'Lessons completed'],[list.filter(x=>done(x).length===9).length,'Paths finished']].map(([value,label])=><div key={label} className="panel flex gap-4 items-center"><b className="text-2xl text-violet-700">{value}</b>{label}</div>)}</div>
  <Analytics list={list} open={open}/>
  <Profile post={post} list={list} count={count} review={review} open={open}/>
@@ -208,7 +208,7 @@ function Listen({c,n}){
  <svg width="38" height="32" aria-hidden="true">{[8,18,30,14,24,10].map((h,i)=><rect key={i} x={i*6} y={(32-h)/2} width="3" height={h} rx="2" fill="#c4b5fd"/>)}</svg>
  <b>Hinglish audio</b></div>
  {clip?.audio?<audio className="w-full" controls aria-label="Hinglish explanation" src={'data:audio/mpeg;base64,'+clip.audio}/>:<>
- <p className="text-sm text-indigo-100">Gemini explains this lesson in Hindi and English. ElevenLabs voices the script. First generation uses API credits.</p>
+ <p className="text-sm text-indigo-100">Gemini explains this lesson in Hindi and English. ElevenLabs voices the script. Generate up to two new clips daily. Replay saved clips anytime.</p>
  <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in Hinglish'}</button></>}
  {clip?.error&&<p role="alert">{clip.error}</p>}
  {clip?.script&&!clip.audio&&<BrowserVoice script={clip.script}/>}
