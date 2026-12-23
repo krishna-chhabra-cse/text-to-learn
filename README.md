@@ -1,7 +1,7 @@
 # Red Mind
 
 [![Red Mind CI](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml)
-[**Open Red Mind**](https://www.redmind.cv) · [Presentation](docs/Redmind.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
+[**Open Red Mind**](https://redmind.cv) · [Five-minute demo](https://krishnachhabra.cv/#project-red-mind) · [Presentation](docs/Red-Mind.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
 
 Red Mind turns a topic or a text PDF into a nine-lesson course. Students practice recall, explain an idea to an AI tutor and use their mistakes to choose what to study next.
 
@@ -84,6 +84,14 @@ Copy `.env.example` to `.env` without overwriting existing settings. Keep keys o
 | `APP_ORIGIN` | Exact public HTTPS origin for production, without a trailing slash |
 
 Register `http://127.0.0.1:48126/callback` as the Auth0 callback and `http://127.0.0.1:48126/` as the logout URL. Enable the desired connections. Generate a session secret locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+## Demo and source tour
+
+The [recording](https://krishnachhabra.cv/videos/redmind.mp4) combines the public site and a live course with an isolated learner using the deployed interface and local application backend. It uses real AI responses and shortens generation waits. The demo certificate is an example. Only certificates issued on the live site can be verified there.
+
+At **4:15**, follow the code from the [React course form](client/app.jsx) to [session and ownership checks](accounts.mjs), [generation and validation](server.mjs), and MongoDB persistence. The [architecture guide](docs/architecture.md) includes the request sequence.
+
+Production uses [redmind.cv](https://redmind.cv), which redirects to the canonical www host. The Auth0 callback is `https://www.redmind.cv/callback` and logout returns to `https://www.redmind.cv/`. Set `APP_ORIGIN` to `https://www.redmind.cv` in production.
 
 ## Testing
 

@@ -21,7 +21,7 @@ export function ImportPdf({post,created}){
  }
  return <details className="panel mt-5">
  <summary className="cursor-pointer font-bold text-violet-800"><FileText className="inline mx-2"/> Build a course from a PDF</summary>
- <p>Use a text PDF up to 2 MB, 150 pages and 180,000 characters. Scans need OCR. Redmind saves the extracted text in your account and sends it to Gemini. Upload only notes you can share.</p>
+ <p>Use a text PDF up to 2 MB, 150 pages and 180,000 characters. Scans need OCR. Red Mind saves the extracted text in your account and sends it to Gemini. Upload only notes you can share.</p>
  <form onSubmit={submit} className="grid gap-4">
  <input aria-label="Choose PDF" required type="file" accept="application/pdf,.pdf" disabled={busy} className="max-w-full file:bg-violet-100 file:p-3 file:rounded-xl file:mr-3" onChange={e=>{
  const f=e.target.files[0];choose(f);name(f?.name.replace(/\.pdf$/i,'').slice(0,120)||'');warn('')

@@ -1,4 +1,4 @@
-# How Redmind works
+# How Red Mind works
 
 [Back to the project](../README.md) · [Operating costs](costs.md)
 
@@ -31,6 +31,10 @@ sequenceDiagram
     App->>API: POST /progress
     API->>DB: Write per-account progress key
 ```
+
+## Narration
+
+The lesson player requests English by default. Students can switch to Hindi or Hinglish while written lessons remain in English. The server validates the language, asks Gemini for a script, then requests MP3 audio from ElevenLabs. Saved clips are keyed by learner, course, lesson, language and voice. English audio stays with the course. MongoDB stores translations separately to keep course documents small. Replaying a saved clip does not consume the daily generation allowance.
 
 ## Code map
 

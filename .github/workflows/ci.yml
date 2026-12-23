@@ -1,4 +1,4 @@
-name: Redmind CI
+name: Red Mind CI
 on:
   push:
   pull_request:
