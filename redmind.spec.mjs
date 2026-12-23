@@ -134,4 +134,14 @@ test('browser voice fallback reads the transcript and stops',async({page})=>{
  expect(await page.evaluate(()=>window.reading)).toBe('Sample transcript')
  await page.getByText('Stop reading').click()
  await expect.poll(()=>page.evaluate(()=>window.reading)).toBeNull()
+ const language=page.getByLabel('Narration language')
+ await expect(language).toHaveValue('en')
+ for(const [code,label] of [['hi','Hindi'],['hinglish','Hinglish']]){
+  await language.selectOption(code)
+  await expect(page.getByText('Sample transcript')).toHaveCount(0)
+  const sent=page.waitForRequest(r=>r.url().endsWith('/listen/567/0'))
+  await page.getByText('Listen in '+label).click()
+  expect((await sent).postDataJSON()).toEqual({language:code})
+  await expect(page.locator('details p[lang="hi-IN"]')).toHaveText('Sample transcript')
+ }
 })

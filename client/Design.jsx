@@ -18,7 +18,7 @@ export function Brand({home}){
   document.head.append(icon)
   return ()=>icon.remove()
  },[])
- return <button className="brand" onClick={home}><span aria-hidden="true" style={{backgroundImage:"url("+logo+")"}}/>Redmind</button>
+ return <button className="brand" onClick={home}><span aria-hidden="true" style={{backgroundImage:"url("+logo+")"}}/>Red Mind</button>
 }
 export function Links({course,member,go}){
  const items=course?[['lesson-content','Lesson',BookOpen],...(member?[['practice','Practice',Layers],['challenge','Challenges',ChartSpline],['award','Certificate',Orbit]]:[])]:member?[['library','My courses',BookOpen],['progress','Progress',ChartSpline],['plan','Planner',CalendarDays]]:[['library','Sample course',BookOpen]]
@@ -27,7 +27,7 @@ export function Links({course,member,go}){
 export function Features(){
  return <div className="benefits">{[
  [Layers,'One topic, nine lessons','Start with a question or a PDF. Get a guided course with examples and downloadable notes.'],
- [Headphones,'Listen in English','Hear a lesson in English, then explain it in your own words for feedback.'],
+ [Headphones,'Multilingual audio','Listen in English, Hindi or Hinglish, then explain it in your own words for feedback.'],
  [ChartNoAxesCombined,'Know what to revisit','Take a timed exam, see where you struggled and jump back into the right lesson.']
  ].map(([Icon,title,text])=><div key={title}><span className="tile"><Icon size={22}/></span><h3>{title}</h3><p>{text}</p></div>)}</div>
 }

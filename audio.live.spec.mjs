@@ -3,13 +3,14 @@ import {test,expect} from '@playwright/test'
 test.beforeEach(liveStudent)
 test.use({viewport:{width:375,height:800}})
 test.skip(!process.env.LIVE_AUDIO,'Requires Gemini, ElevenLabs')
-test('English playback',async({page})=>{
+for(const [code,label] of Object.entries({en:'English',hi:'Hindi',hinglish:'Hinglish'}))test(label+' playback',async({page})=>{
  test.setTimeout(145000)
  await page.goto('http://127.0.0.1:48126')
  await page.getByRole('button').filter({hasText:/machine learning/i}).first().click()
  await page.getByLabel('Jump to lesson').selectOption('0')
+ await page.getByLabel('Narration language').selectOption(code)
  const response=page.waitForResponse(r=>r.url().includes('/listen/'),{timeout:130000})
- await page.getByText('Listen in English').click()
+ await page.getByText('Listen in '+label).click()
  const clip=await (await response).json()
  console.log(clip.error,clip.script?.slice(0,100),clip.audio?.length)
  expect(clip.audio).toBeTruthy()
@@ -17,5 +18,5 @@ test('English playback',async({page})=>{
  await expect.poll(()=>page.locator('audio').evaluate(a=>a.currentTime)).toBeGreaterThan(0)
  console.log(await page.locator('audio').evaluate(a=>a.duration))
  await page.getByText('Transcript',{exact:true}).click()
- await expect(page.locator('details p[lang=hi]')).toHaveText(clip.script)
+ await expect(page.locator('details p[lang='+ (code==='en'?'en-US':'hi-IN') +']')).toHaveText(clip.script)
 })

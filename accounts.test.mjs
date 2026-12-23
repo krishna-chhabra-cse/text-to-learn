@@ -113,3 +113,19 @@ test('owner replays a saved clip without another generation',async()=>{
  const first=await repo.narration(1,0,'voice',async()=>({script:'test',audio:Buffer.from('clip')}))
  assert.deepEqual(await repo.narration(1,0,'voice',()=>assert.fail()),first)
 })
+
+test('translated clips are scoped to learner, lesson and language',async()=>{
+ const clips=new Map()
+ const db={collection:()=>({
+  findOne:({_id})=>clips.get(JSON.stringify(_id)),
+  updateOne:({_id},op)=>clips.set(JSON.stringify(_id),op.$set)
+ })}
+ for(const language of ['hi','hinglish']){
+  const repo=repository(db,'a')
+  const generate=async()=>({script:language,audio:Buffer.from(language)})
+  await repo.narration(1,0,'mike',generate,language)
+  assert.deepEqual(await repo.narration(1,0,'mike',()=>assert.fail(),language),await generate())
+ }
+ assert.equal(clips.size,2)
+ assert.equal((await repository(db,'b').narration(1,0,'mike',async()=>({error:'no clip'}),'hi')).error,'no clip')
+})

@@ -31,7 +31,7 @@ for(const width of [320,390,768,1024,1440]){
    img.src=link.href
    await img.decode()
   })
-  await expect(page.getByRole('button',{name:'Redmind',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Red Mind',exact:true})).toBeVisible()
   await expect(page.getByLabel('Switch to light mode')).toBeVisible()
   if(width===1440||width===390)await capture(page,'home-'+width)
   await page.getByLabel('Switch to light mode').click()

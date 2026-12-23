@@ -21,7 +21,7 @@ function download(c){
    pdf.addImage(canvas.toDataURL(),'PNG',w/2-350,y-size,700,size*5/3)
   }else pdf.text(text,w/2,y,{align:'center'})
  }
- line('REDMIND',90,20,'#b01426')
+ line('RED MIND',90,20,'#b01426')
  line('Certificate of completion',162,40)
  line('AWARDED TO',218,11,'#b01426')
  line(c.name,273,36)
@@ -31,12 +31,12 @@ function download(c){
  line('Credential ID   '+c.id,465,11)
  line(link(c),508,12,'#b01426')
  pdf.link(50,489,w-100,30,{url:link(c)})
- pdf.save('Redmind-certificate-'+c.id+'.pdf')
+ pdf.save('Red Mind-certificate-'+c.id+'.pdf')
 }
 function Credential({cert}){
  return <div className="p-6 rounded-2xl bg-violet-50 text-center border border-violet-200 my-4">
  <Award className="mx-auto text-violet-700 mb-3" size={40}/>
- <small>Redmind · Certificate of completion</small>
+ <small>Red Mind · Certificate of completion</small>
  <h2>{cert.name}</h2>
  <p>Completed all nine lessons in <b>{cert.topic}</b></p>
  <div className="text-sm">Issued {cert.date} · Self-paced study</div>
@@ -51,7 +51,7 @@ export function Verify({id}){
   if(!r.ok)throw Error()
   set(await r.json())
  }).catch(()=>warn('Verification unavailable. Please retry.'))},[id])
- return <main className="mx-auto max-w-2xl p-6"><a className="font-bold text-violet-700" href="/">Redmind</a>
+ return <main className="mx-auto max-w-2xl p-6"><a className="font-bold text-violet-700" href="/">Red Mind</a>
  {cert?<><h2>Verified completion record</h2><Credential cert={cert}/><p>This record confirms self-reported lesson completion. It does not certify identity or a proctored exam.</p></>:<p>{error||'Checking certificate…'}</p>}</main>
 }
 export function Certificate({course,update,completed}){

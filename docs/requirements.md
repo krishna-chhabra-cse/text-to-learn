@@ -25,7 +25,7 @@ A **student studying alone**. Teachers building courses for classes are out of s
 | R7 | Users can sign up, log in and log out with Auth0. |
 | R8 | Courses are saved in the database. A user can see and reopen their own courses. |
 | R9 | Each lesson can show a related YouTube video, found from an AI-written search query. |
-| R10 | A user can get a lesson explained in **English**, as audio (`.mp3`) to play or download. |
+| R10 | A user can get a lesson explained in **English, Hindi or Hinglish**, as audio (`.mp3`) to play or download. |
 | R11 | A user can download a lesson (text, code, MCQs) as a styled PDF. |
 | R12 | The app shows clear loading states and friendly error messages. |
 

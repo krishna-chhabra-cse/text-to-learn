@@ -138,7 +138,7 @@ function App(){
  </div><div id="plan"><Exam list={list} review={review}/>
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
 </div></>}
- <footer>Redmind <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button></footer></>}
+ <footer>Red Mind <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button></footer></>}
  </div>
 }
 function Lesson({c,n,finish,replace}){
@@ -218,7 +218,7 @@ const verifyId=new URLSearchParams(location.search).get('verify')
 if(verifyId)root.render(<><PageViews path="/certificate"/><Verify id={verifyId}/></>)
 else initialize().then(()=>root.render(<App/>)).catch(()=>root.render(<div className="panel">Account unavailable. Check your connection and refresh. <a href="/logout">Sign out</a></div>))
 
-function BrowserVoice({script}){
+function BrowserVoice({script,locale}){
  const [speaking,play]=state(false),[error,warn]=state(false)
  useEffect(()=>()=>{if(speaking)window.speechSynthesis.cancel()},[speaking])
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return null
@@ -226,35 +226,55 @@ function BrowserVoice({script}){
   if(speaking)return play(false)
   warn(false)
   const line=new SpeechSynthesisUtterance(script)
-  line.lang='en-US'
+  line.lang=locale
   line.onend=()=>play(false)
   line.onerror=e=>{play(false);if(!['canceled','interrupted'].includes(e.error))warn(true)}
   play(true)
   window.speechSynthesis.speak(line)
  }
  return <><button className="underline font-semibold" onClick={toggle}>{speaking?'Stop reading':'Use browser voice'}</button>
- {error&&<p role="alert">Your browser could not read this text. Try an English voice or use the transcript below.</p>}</>
+ {error&&<p role="alert">Your browser could not read this text. Try a compatible voice or use the transcript below.</p>}</>
 }
 
+const languages={en:'English',hi:'Hindi',hinglish:'Hinglish'}
 function Listen({c,n}){
+ const [language,choose]=state(()=>{
+  try{
+   const saved=sessionStorage.getItem('narrationLanguage')
+   if(Object.hasOwn(languages,saved))return saved
+  }catch{}
+  return 'en'
+ })
+ return <section className="narrator bg-indigo-950 text-white p-5 rounded-2xl print:hidden">
+ <div className="audioHeading"><b>Lesson audio</b>
+ <select aria-label="Narration language" value={language} onChange={e=>{
+  choose(e.target.value)
+  try{sessionStorage.setItem('narrationLanguage',e.target.value)}catch{}
+ }}>{Object.entries(languages).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
+ <Narration key={language} c={c} n={n} language={language}/>
+ </section>
+}
+function Narration({c,n,language}){
+ const locale=language==='en'?'en-US':'hi-IN'
+ const label=languages[language]
  const [clip,setClip]=state(null),[busy,wait]=state(false)
  async function load(){
   wait(true)
-  try{setClip(await post('/listen/'+c.id+'/'+n))}
+  try{setClip(await post('/listen/'+c.id+'/'+n,{language}))}
   catch(e){setClip({error:e.message})}
   finally{wait(false)}
  }
- return <section className="bg-indigo-950 text-white p-5 rounded-2xl print:hidden">
+ return <>
  <div className="flex gap-3 items-center mb-3">
- <svg width="38" height="32" aria-hidden="true">{[8,18,30,14,24,10].map((h,i)=><rect key={i} x={i*6} y={(32-h)/2} width="3" height={h} rx="2" fill="#c4b5fd"/>)}</svg>
- <b>English audio</b></div>
- {clip?.audio?<audio className="w-full" controls aria-label="English explanation" src={'data:audio/mpeg;base64,'+clip.audio}/>:<>
- <p className="text-sm text-indigo-100">Gemini explains this lesson in English. Mike narrates it using ElevenLabs. Generate up to two new clips daily. Replay saved clips anytime.</p>
- <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in English'}</button></>}
+ <svg width="38" height="32" aria-hidden="true">{[8,18,30,14,24,10].map((h,i)=><rect key={i} x={i*6} y={(32-h)/2} width="3" height={h} rx="2" fill="#ff6673"/>)}</svg>
+ <b>{label} · Mike</b></div>
+ {clip?.audio?<audio className="w-full" controls aria-label={label+' explanation'} src={'data:audio/mpeg;base64,'+clip.audio}/>:<>
+ <p className="text-sm text-indigo-100">Up to two new clips daily across all languages. Replay saved clips anytime.</p>
+ <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in '+label}</button></>}
  {clip?.error&&<p role="alert">{clip.error}</p>}
- {clip?.script&&!clip.audio&&<BrowserVoice script={clip.script}/>}
- {clip?.script&&<details className="mt-4" open={!clip.audio}><summary className="cursor-pointer">Transcript</summary><p lang="en">{clip.script}</p></details>}
- </section>
+ {clip?.script&&!clip.audio&&<BrowserVoice script={clip.script} locale={locale}/>}
+ {clip?.script&&<details className="mt-4" open={!clip.audio}><summary className="cursor-pointer">Transcript</summary><p lang={locale}>{clip.script}</p></details>}
+ </>
 }
 import './studio.css'
 import './redmind.css'

@@ -40,14 +40,19 @@ export function repository(database,owner){
  return {
   async list(){return (await courses.find({owner},{projection:{data:1}}).sort({created:-1}).toArray()).map(x=>({...summary(x.data),id:x._id}))},
   async get(id){return (await courses.findOne({_id:id,owner},{projection:{data:1}}))?.data},
-  async narration(id,n,voice,generate){
+  async narration(id,n,voice,generate,language='en'){
+   // Preserve existing English clips. Keep translations outside the course document's size limit.
+   const translated=language!=='en'
+   const translations=translated?database.collection('translatedClips'):null
+   const clipId={owner,id,n,language}
    const field='clips.'+n
-   const cached=(await courses.findOne({_id:id,owner},{projection:{[field]:1}}))?.clips?.[n]
+   const cached=translated?await translations.findOne({_id:clipId}):(await courses.findOne({_id:id,owner},{projection:{[field]:1}}))?.clips?.[n]
    if(cached?.voice===voice)return {script:cached.script,audio:Buffer.from(cached.mp3,'base64')}
    const result=hosted?await meteredAudio(database.collection('dailyUsage'),owner,generate):await generate()
    if(result.audio){
     const clip={voice,script:result.script,mp3:Buffer.from(result.audio).toString('base64')}
-    await courses.updateOne({_id:id,owner},{$set:{[field]:clip}})
+    if(translated)await translations.updateOne({_id:clipId},{$set:clip},{upsert:true})
+    else await courses.updateOne({_id:id,owner},{$set:{[field]:clip}})
    }
    return result
   },
@@ -67,6 +72,7 @@ export function repository(database,owner){
   async remove(id){
    const removed=await courses.deleteOne({_id:id,owner})
    if(!removed.deletedCount)return false
+   await database.collection('translatedClips').deleteMany({'_id.owner':owner,'_id.id':id})
    await progress.updateOne({_id:owner},{$unset:Object.fromEntries(courseKeys(id).map(k=>['values.'+k,'']))})
    return true
   },

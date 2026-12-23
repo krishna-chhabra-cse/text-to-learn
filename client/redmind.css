@@ -38,3 +38,22 @@ progress::-webkit-progress-value{background:#de2138}
 @media(max-width:600px){.shell .hero{padding:24px 18px 32px}.shell .hero .paper{transform:none}.hero.guest h1{font-size:clamp(34px,10vw,52px)}}
 
 .bg-indigo-600,.bg-violet-700{background:#c9142b}
+
+/* The mark keeps its painted outline while the eyes squint and the mouth opens. */
+.shell .brand{word-spacing:.055em}
+.shell .brand span{position:relative;transition:transform .28s cubic-bezier(.2,.85,.32,1.45),box-shadow .25s}
+.brand span::before,.brand span::after{content:"";position:absolute;opacity:0;pointer-events:none}
+.brand span::before{inset:22% 24% 51%;background:radial-gradient(ellipse 21% 43% at 25% 92%,black 72%,#ff1028 75% 99%,transparent 100%),radial-gradient(ellipse 21% 43% at 75% 92%,black 72%,#ff1028 75% 99%,transparent 100%),black;border-radius:50%}
+.brand span::after{width:56%;height:28%;left:22%;top:53%;border-radius:6% 8% 54% 55% / 15% 15% 90% 90%;background:radial-gradient(ellipse at 53% 110%,#ff5260 24%,transparent 28%),#ae0015;box-shadow:inset 0 2px #ff172b;transform-origin:50% 0}
+.shell .brand:is(:hover,:focus-visible,:active) span{transform:scale(1.18) rotate(-8deg);box-shadow:0 0 0 2px #fa173333,0 0 20px #f20d394d}
+.brand:is(:hover,:focus-visible,:active) span::before,.brand:is(:hover,:focus-visible,:active) span::after{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .shell .brand:is(:hover,:focus-visible,:active) span{animation:chuckle .26s ease-in-out .2s 3}
+ .brand:is(:hover,:focus-visible,:active) span::after{animation:grin .26s ease-in-out .2s 3}
+}
+@keyframes chuckle{50%{transform:translateY(-3px) rotate(6deg) scale(1.25,1.13)}}
+@keyframes grin{50%{transform:scale(1.08,.38)}}
+@media(prefers-reduced-motion:reduce){.shell .brand span{transition:none}.shell .brand:is(:hover,:focus-visible,:active) span{transform:none}}
+.audioHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.narrator .audioHeading select{background:#180e10;color:white;border:1px solid #a76a72;border-radius:10px;padding:8px 12px;font-size:15px}
+.narrator details p{line-height:1.85;margin-top:12px;color:#fff4f2}
