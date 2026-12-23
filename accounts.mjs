@@ -38,7 +38,7 @@ export async function meteredAudio(usage,owner,generate){
 }
 
 export function courseKeys(id){
- return ['done-'+id,'wins-'+id,'deck-'+id,'mock-'+id,...Array.from({length:9},(_,i)=>'quiz-'+id+'-'+i)]
+ return ['done-'+id,'wins-'+id,'deck-'+id,'mock-'+id,'gaps-'+id,...Array.from({length:9},(_,i)=>'quiz-'+id+'-'+i)]
 }
 export function repository(database,owner){
  const courses=database.collection('courses')
@@ -93,7 +93,7 @@ export function repository(database,owner){
   },
   async load(){return (await progress.findOne({_id:owner}))?.values||{}},
   async save(key,value){
-   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck|mock)-\d+|quiz-\d+-[0-8])$/.test(key)||typeof value!=='string')throw Error()
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck|mock|gaps)-\d+|quiz-\d+-[0-8])$/.test(key)||typeof value!=='string')throw Error()
    JSON.parse(value)
    await progress.updateOne({_id:owner},{$set:{['values.'+key]:value}},{upsert:true})
   }
@@ -129,7 +129,7 @@ export function localRepository(db,owner){
   },
   load:()=>Object.fromEntries(db.prepare('SELECT k,v FROM activity WHERE owner=?').all(owner).map(x=>[x.k,x.v])),
   save(k,v){
-   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck|mock)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
+   if(!/^(study-days|learnova-exam-v1|(?:wins|done|deck|mock|gaps)-\d+|quiz-\d+-[0-8])$/.test(k)||typeof v!=='string')throw Error()
    JSON.parse(v)
    db.prepare('INSERT OR REPLACE INTO activity VALUES(?,?,?)').run(owner,k,v)
   }

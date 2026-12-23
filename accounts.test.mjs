@@ -52,6 +52,7 @@ test('course edits are owner scoped and remove only associated progress',()=>{
  assert.equal(a.get(id).sourcePages.length,1)
  a.save('done-'+id,'[1]')
  a.save('mock-'+id,'{}')
+ a.save('gaps-'+id,'{"clear":[],"items":[]}')
  assert.equal(b.load()['mock-'+id],undefined)
  a.save('quiz-'+id+'-0','{}')
  a.save('study-days','[]')

@@ -3,6 +3,7 @@ import {Features,Theme,Links,Brand} from './Design'
 import MockExam from './MockExam'
 import RichLesson from './RichLesson'
 import Analytics from './Analytics'
+import {Clues,SavedClue,openConcepts,remember} from './Clues'
 import {Analytics as WebAnalytics} from '@vercel/analytics/react'
 import {SpeedInsights} from '@vercel/speed-insights/react'
 import {Certificate,Verify} from './Certificate'
@@ -133,7 +134,7 @@ function App(){
 
  {!busy&&!list.length&&<p>Try React Hooks for a guided example.</p>}
  <Library list={list} set={set} open={open} done={done}/></div>
- {!signedIn()?<Features/>:<><div id="progress"> <Analytics list={list} open={open}/>
+ {!signedIn()?<Features/>:<><div id="progress"> <Clues list={list} open={open} post={post}/><Analytics list={list} open={open}/>
  <Profile post={post} list={list} count={count} review={review} open={open}/>
  </div><div id="plan"><Exam list={list} review={review}/>
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
@@ -144,6 +145,7 @@ function App(){
 function Lesson({c,n,finish,replace}){
  const [quiz,setQuiz]=state([])
  const l=lessons(c)[n],query=encodeURIComponent(c.topic+' '+l.title)
+ const [clue,saveClue]=state(null)
  const [hidden,hide]=state(false),[answer,write]=state(''),[message,show]=state(''),[review,set]=state(null),[busy,wait]=state(false)
  function keywordHint(){
  const missed=l.keys.filter(k=>!answer.toLowerCase().includes(k.toLowerCase()))
@@ -154,8 +156,11 @@ function Lesson({c,n,finish,replace}){
  hide(false)
  }
  async function evaluate(){
- wait(true);show('');set(null)
- try{set(await post('/teach/'+c.id+'/'+n,{answer}));hide(false)}
+ wait(true);show('');set(null);saveClue(null)
+ try{
+  const reply=await post('/teach/'+c.id+'/'+n,{answer,known:openConcepts(c,n)})
+  set(reply);saveClue(remember(c,n,reply));hide(false)
+ }
  catch(e){
   hide(false)
   show(e.message+' Local keyword check only. '+keywordHint())
@@ -170,11 +175,12 @@ function Lesson({c,n,finish,replace}){
  <Quiz c={c} n={n} cached={quiz} setQuiz={setQuiz}/>
  <h3>Teach it back</h3><p>Explain the idea from memory. Your notes hide as you type.</p>
  <textarea id="draft" className="bg-slate-50 border border-slate-200 w-full p-4 rounded-xl" maxLength={2000} readOnly={busy} rows={4} aria-label="Your explanation" value={answer} onChange={e=>{set(null);write(e.target.value);hide(true);show('')}}/>
- <p className="text-sm text-slate-600">AI feedback sends your explanation and lesson to Google Gemini. · {answer.length}/2000</p>
+ <p className="text-sm text-slate-600">AI feedback sends your explanation and lesson to Google Gemini. If it spots a misunderstanding, Red Mind saves a note of it to ask you again later. · {answer.length}/2000</p>
  <button className="primary" disabled={busy||!answer.trim()} onClick={evaluate}><Sparkles size={18}/>{busy?'Reviewing…':'Get AI feedback'}</button>
  <div aria-live="polite">{review&&<div className="bg-violet-50 rounded-2xl p-5 mt-4">
  <small>AI tutor · Check against your notes</small>
  {Object.entries({strength:'What you got right',correction:'Accuracy check',gap:'What you missed',challenge:'Try this next'}).map(([field,title])=><div key={field} className="mt-4"><b>{title}</b><p>{review[field]}</p></div>)}
+ {clue&&<SavedClue key={clue.id} course={c} clue={clue}/>}
  <button className="text-violet-700 font-semibold" onClick={()=>{hide(true);document.getElementById('draft').focus()}}>Revise my explanation ↑</button>
  </div>}<p>{message}</p></div>
  <div className="flex justify-between my-4 text-violet-700"><button disabled={busy} onClick={check}>Check keywords</button><button onClick={()=>hide(!hidden)}>{hidden?'Show':'Hide'} notes</button></div>

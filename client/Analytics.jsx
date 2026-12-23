@@ -1,5 +1,6 @@
 import React,{useState} from 'react'
 import {storageAPI} from './Account'
+import {teachScore} from './Clues'
 const read=k=>JSON.parse(storageAPI.getItem(k)||'null')
 const day=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')
 export function scoreHistory(exam){
@@ -20,9 +21,10 @@ export default function Analytics({list,open}){
   const quiz=read('quiz-'+course.id+'-'+i)
   const q=exam?.finished&&exam.questions[i]
   const last=history.at(-1)?.correct?.[i]
-  const total=(quiz?4:0)+(q||last!==undefined?1:0)
-  const correct=(quiz?.score||0)+Number(q?q.answer===exam.answers[i]:!!last)
-  return {i,title:l.title,concept:quiz?.missed?.[0]||q?.concept||l.keys[0],pct:total?Math.round(100*correct/total):null}
+  const teach=teachScore(course,i)
+  const total=(quiz?4:0)+(q||last!==undefined?1:0)+teach.total
+  const correct=(quiz?.score||0)+Number(q?q.answer===exam.answers[i]:!!last)+teach.correct
+  return {i,title:l.title,concept:teach.concept||quiz?.missed?.[0]||q?.concept||l.keys[0],pct:total?Math.round(100*correct/total):null}
  })
  const ranked=rows.filter(r=>r.pct!==null).sort((a,b)=>a.pct-b.pct)
  const next=ranked.find(r=>r.pct<100)||rows.find(r=>r.pct===null)||ranked[0]
@@ -38,7 +40,7 @@ export default function Analytics({list,open}){
  {history.length?<div className="flex gap-2 overflow-x-auto">{history.slice(-6).map((h,i)=><div className="text-center text-xs flex-1" key={i}>
  <b>{h.score}/9</b><div className="h-16 flex items-end bg-indigo-50 my-2 rounded"><div className="bg-indigo-600 w-full rounded" style={{height:h.score/9*100+'%'}}/></div>{h.date?new Date(h.date).toLocaleDateString('en',{month:'short',day:'numeric'}):'Earlier'}</div>)}</div>:<p>Finish a mock exam to start your score history.</p>}</div>
  <div><h3>Lesson mastery</h3>
- <p className="text-sm">Accuracy on your latest quiz and completed mock exam. A dash means untested.</p>
+ <p className="text-sm">Accuracy on your latest quiz, completed mock exam and teach-back. A misunderstanding counts against you until you fix it. A dash means untested.</p>
  {rows.map(r=><button key={r.i} onClick={()=>open(course,r.i)} className="w-full grid grid-cols-[1fr_26%_3rem] items-center gap-2 text-left text-sm py-1">
  <span className="truncate">{r.i+1}. {r.title}</span><progress max="100" value={r.pct||0}/><b>{r.pct===null?'–':r.pct+'%'}</b></button>)}
  {!!ranked.length&&<p className="text-sm">{ranked.at(-1).pct>=75&&<>Strongest · {ranked.at(-1).title} </>}{ranked[0].pct<100&&<> · Review {ranked[0].concept}</>}</p>}

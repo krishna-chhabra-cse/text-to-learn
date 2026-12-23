@@ -50,7 +50,7 @@ The lesson player requests English by default. Students can switch to Hindi or H
 ## Storage boundaries
 
 - **Courses** contain owner-scoped modules, optional extracted PDF pages and optional certificate data. The API omits source pages from list responses. Uploaded PDF bytes are parsed in memory. The PDF chat checks quoted text against extracted pages before showing a citation.
-- **Progress** stores separate keys for lesson completion, quizzes, mock attempts, flashcards, challenges, study days and planning. Writes are queued in the browser. Last write wins across devices.
+- **Progress** stores separate keys for lesson completion, quizzes, mock attempts, flashcards, teach-back misunderstandings (`gaps-<course>`), challenges, study days and planning. Writes are queued in the browser. Last write wins across devices.
 - **Narration** sends a lesson to Gemini and the resulting script to ElevenLabs. Atlas stores finished clips outside the course summary. A repeat request for the same lesson and voice reuses the audio. A transcript and optional browser voice cover provider failures.
 - **Recommendations** send lesson titles and keywords to YouTube when requested. The client also accepts YouTube links and loads the privacy-enhanced embedded player.
 - **Public verification** uses a random credential ID. It returns only the display name, course title, issue date and ID. The server requires all nine completion indices before issuance. Revocation clears the record.

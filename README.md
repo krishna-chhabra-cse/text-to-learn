@@ -11,7 +11,7 @@ Red Mind turns a topic or a text PDF into a nine-lesson course. Students practic
 
 1. **Explore** the public React Hooks course without signing in. Sign in with Google or email to create and save private materials.
 2. **Build** a course from a topic or a PDF. Each of three modules contains three lessons with objectives, examples and key concepts. Programming lessons support highlighted, copyable snippets.
-3. **Practice** with a lesson quiz, a teach-back exercise or spaced flashcards. Listen in English, Hindi or Hinglish, download study notes or find a related video.
+3. **Practice** with a lesson quiz, a teach-back exercise or spaced flashcards. Listen in English, Hindi or Hinglish, download study notes or find a related video. If your teach-back shows a misunderstanding, Red Mind saves it and asks you again after 2 days, then 7. Two correct answers fix it.
 4. **Check understanding** with a 5, 10 or 15 minute mock exam. Review explanations and return to the exact lesson behind each missed question.
 5. **Track progress** in the dashboard. After completing all nine lessons, optionally issue a revocable, shareable completion certificate.
 
