@@ -41,15 +41,19 @@ async function generate(topic,pages){
  const tags=[...new Set(c.tags.map(tag=>tag.trim().slice(0,40)))]
  return {...c,tags,topic:pages?topic:title,originalTopic:topic,mode:'AI course'}
 }
-async function ask(key,model,prompt,schema,timeout=60000,instruction='Write explanations, feedback, lessons and narration in English regardless of input language. Preserve code, proper nouns and source quotations.'){
+// Limits are per model, so a busy or slow first model hands over to this one.
+const BACKUP='gemini-flash-latest'
+const FIRST_WAIT=12000
+export async function ask(key,model,prompt,schema,timeout=60000,instruction='Write explanations, feedback, lessons and narration in English regardless of input language. Preserve code, proper nouns and source quotations.'){
+ const quick=timeout<60000&&model!==BACKUP
  let r
  try{
- r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:instruction}]},contents:[{parts:[{text:prompt}]}],generationConfig:{responseSchema:schema,responseMimeType:'application/json'}}),signal:AbortSignal.timeout(timeout)})
+ r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:instruction}]},contents:[{parts:[{text:prompt}]}],generationConfig:{responseSchema:schema,responseMimeType:'application/json'}}),signal:AbortSignal.timeout(quick?FIRST_WAIT:timeout)})
  }catch(e){
-  if(timeout<60000&&model!=='gemini-flash-latest'&&['TimeoutError','TypeError'].includes(e.name))return ask(key,'gemini-flash-latest',prompt,schema,timeout,instruction)
+  if(quick&&['TimeoutError','TypeError'].includes(e.name))return ask(key,BACKUP,prompt,schema,timeout,instruction)
   throw e
  }
- if([503,404,502,504].includes(r.status)&&model!=='gemini-flash-latest')return ask(key,'gemini-flash-latest',prompt,schema,timeout,instruction)
+ if([429,503,404,502,504].includes(r.status)&&model!==BACKUP)return ask(key,BACKUP,prompt,schema,timeout,instruction)
  if(!r.ok)throw Object.assign(Error(),{apiStatus:r.status})
  const parts=(await r.json()).candidates[0].content.parts
  return JSON.parse(parts.filter(p=>!p.thought).map(p=>p.text).join(''))
@@ -83,8 +87,10 @@ export async function mockExam(course,generateQuestions=ask){
 }
 const pending=new Map()
 const videoCache=new Map()
-export async function recommendVideos(lesson,key=process.env.YOUTUBE_API_KEY){
- const q=[lesson.title,...lesson.keys,'tutorial'].join(' ').slice(0,240)
+export async function recommendVideos(lesson,subject,key=process.env.YOUTUBE_API_KEY){
+ // Lesson titles such as "Updating Boundaries" mean little without the course subject.
+ const about=subject.split(':')[0].replace(/\(\d+\)/g,'').replace(/^[\d.\s]+/,'').trim()
+ const q=[about,lesson.title,'explained'].join(' ').replace(/\s+/g,' ').slice(0,240)
  const cached=videoCache.get(q)
  if(cached?.until>Date.now())return cached.items
  if(!key)throw Error('Video search disabled')
@@ -269,7 +275,7 @@ export async function handler(req,res){
  }
  const video=req.path.match(/^\/videos\/(\d+)\/([0-8])$/)
  if(video&&req.course&&req.method==='POST'){
-  try{return res.json({items:await recommendVideos(req.course.modules.flatMap(m=>m.lessons)[Number(video[2])])})}
+  try{return res.json({items:await recommendVideos(req.course.modules.flatMap(m=>m.lessons)[Number(video[2])],req.course.originalTopic||req.course.topic)})}
   catch{return res.status(503).json({error:'YouTube search unavailable.'})}
  }
  if(req.url==='/coach'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
@@ -301,7 +307,7 @@ export async function handler(req,res){
    const {script,audio,error,limited}=await pending.get(token)
    if(limited)return res.status(429).json({error})
    return res.end(JSON.stringify({script,error,audio:audio&&Buffer.from(audio).toString('base64')}))
-  }catch(e){return res.writeHead(502).end(JSON.stringify({error:e.message==='script'?'Please retry the explanation in your chosen language.':'Could not prepare narration. '+(e.apiStatus||e.name)}))}
+  }catch(e){return res.writeHead(502).end(JSON.stringify({error:e.message==='script'?'Please retry the explanation in your chosen language.':(e.apiStatus===429||e.name==='TimeoutError'?'Audio is busy right now. Wait a minute and try again.':'Could not prepare audio. Please try again.')}))}
  }
  const teaching=req.url.match(/^\/teach\/(\d+)\/([0-8])$/)
  if(teaching&&req.method==='POST'&&req.headers['content-type']==='application/json'){
