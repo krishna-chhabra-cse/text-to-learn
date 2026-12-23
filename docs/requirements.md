@@ -25,14 +25,14 @@ A **student studying alone**. Teachers building courses for classes are out of s
 | R7 | Users can sign up, log in and log out with Auth0. |
 | R8 | Courses are saved in the database. A user can see and reopen their own courses. |
 | R9 | Each lesson can show a related YouTube video, found from an AI-written search query. |
-| R10 | A user can get a lesson explained in **Hinglish**, as audio (`.wav`) to play or download. |
+| R10 | A user can get a lesson explained in **English**, as audio (`.mp3`) to play or download. |
 | R11 | A user can download a lesson (text, code, MCQs) as a styled PDF. |
 | R12 | The app shows clear loading states and friendly error messages. |
 
 ## 4. Our own features
 
 ### 4.1 Teach it back
-After a lesson, the student explains it in their own words (English or Hinglish). The AI replies with what was **right**, what was **missed**, and what was **wrong**.
+After a lesson, the student explains it in their own words (feedback in English). The AI replies with what was **right**, what was **missed**, and what was **wrong**.
 
 ### 4.2 Exam Planner
 | ID | Requirement |

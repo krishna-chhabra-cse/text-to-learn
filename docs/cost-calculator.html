@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learnova · API cost planner</title>
+<title>Redmind · API cost planner</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.55 system-ui;background:#10142a;color:#eff2ff;max-width:1000px;margin:auto;padding:4vw}h1{letter-spacing:-.05em;line-height:1.1;font-size:clamp(32px,6vw,56px);margin:12px 0}p,small{color:#b8c3e6}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;padding:18px 0}label{font-size:14px}input,select{display:block;width:100%;font:inherit;color:inherit;background:#202643;border:1px solid #586089;border-radius:9px;padding:10px;margin:6px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:12px 5px;border-bottom:1px solid #313958}td:first-child,th:first-child{text-align:left}b,a{color:#9ef5dd}aside{padding:18px;border-radius:14px;background:#232b52}i{display:block;background:#9078fe;height:5px;border-radius:6px;margin-top:5px}summary{cursor:pointer}@media(max-width:550px){body{font-size:13px}section{grid-template-columns:1fr 1fr}th,td{padding:8px 3px}}
 </style>
-<small>LEARNOVA / COST PLANNER</small><h1>What will a month of study cost?</h1>
+<small>REDMIND / COST PLANNER</small><h1>What will a month of study cost?</h1>
 <p>Start with one measured course, quiz, exam, tutor reply and narration script per session. Edit the assumptions to model your own traffic. Calculations stay in your browser.</p>
 <form><section>
 <label>Sessions / month<input type="number" min="0" value="1000" id="sessions"></label>
@@ -16,7 +16,7 @@
 <label>Other monthly costs ($)<input type="number" min="0" value="0" id="other"></label>
 </section></form><aside aria-live="polite"></aside>
 <table><thead><tr><th>Model</th><th>Text</th><th>Voice</th><th>Monthly total</th></tr></thead><tbody></tbody></table>
-<p>Uncached standard USD list rates, before taxes, plan discounts and free credits. Other costs are added once to each scenario. Models may use different token counts. Only Gemini is connected to Learnova. At ten new clips per day the current limit is 300 in a 30-day month.</p>
+<p>Uncached standard USD list rates, before taxes, plan discounts and free credits. Other costs are added once to each scenario. Models may use different token counts. Only Gemini is connected to Redmind. At ten new clips per day the current limit is 300 in a 30-day month.</p>
 <details><summary>Rates and sources</summary><ul></ul></details>
 <script>
 const rates=[["Google Gemini 3.1 Flash-Lite",0.25,1.5,"https://cloud.google.com/model-garden/pricing"],["Google Gemini 3.5 Flash-Lite",0.3,2.5,"https://cloud.google.com/model-garden/pricing"],["Claude Haiku 5.5",0.1,0.5,"https://platform.claude.com/docs/en/about-claude/pricing"],["Claude Haiku 4.5",1,5,"https://platform.claude.com/docs/en/about-claude/pricing"],["Claude Sonnet 5.6",2,10,"https://platform.claude.com/docs/en/about-claude/pricing"],["Claude Opus 5.6",4,20,"https://platform.claude.com/docs/en/about-claude/pricing"],["OpenAI GPT-6 Luna",0.1,0.5,"https://developers.openai.com/api/docs/pricing/"],["OpenAI GPT-6.1 Terra",1,5,"https://developers.openai.com/api/docs/pricing/"],["OpenAI GPT-6.2 Sol",2,10,"https://developers.openai.com/api/docs/pricing/"],["OpenAI GPT-6.3 Astra",8,40,"https://developers.openai.com/api/docs/pricing/"],["DeepSeek Flash off-peak",0.15,0.6,"https://api-docs.deepseek.com/quick_start/pricing"],["DeepSeek Flash peak",0.3,1.2,"https://api-docs.deepseek.com/quick_start/pricing"]]

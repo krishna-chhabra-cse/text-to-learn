@@ -3,6 +3,8 @@
     "@fontsource/inter": "^5.3.2",
     "@radix-ui/react-slot": "^1.5.4",
     "@tailwindcss/vite": "^4.3.5",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "class-variance-authority": "^0.7.1",
     "express": "^5.3.0",
     "express-openid-connect": "^2.20.2",
@@ -20,7 +22,7 @@
     "build": "vite build && node publish-local.mjs",
     "start": "node server.mjs",
     "test": "node --test accounts.test.mjs materials.test.mjs mock.test.mjs",
-    "test:browser": "playwright test guest.spec.mjs learnova.spec.mjs milestones.spec.mjs mock.spec.mjs layout.spec.mjs"
+    "test:browser": "playwright test guest.spec.mjs redmind.spec.mjs milestones.spec.mjs mock.spec.mjs layout.spec.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

@@ -1,4 +1,4 @@
-# How Learnova works
+# How Redmind works
 
 [Back to the project](../README.md) · [Operating costs](costs.md)
 

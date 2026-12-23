@@ -6,7 +6,7 @@ export const signedIn=()=>Boolean(account?.owner)
 export function Join(){
  if(!account.enabled)return <p>Account creation is unavailable until Auth0 is configured.</p>
  return <div className="mt-5">
- <p>Turn a topic or PDF into nine lessons. Explain what you learned, hear it in Hinglish and practice what you missed.</p>
+ <p>Turn a topic or PDF into nine lessons. Every mistake leaves a clue. Redmind shows you what to practice next.</p>
  <div className="join-actions">
  <Button asChild variant="google"><a href="/google"><GoogleMark/>Continue with Google</a></Button>
  <Button asChild variant="outline"><a href="/signup">Create account <span aria-hidden="true">→</span></a></Button>

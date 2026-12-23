@@ -128,7 +128,7 @@ test('browser voice fallback reads the transcript and stops',async({page})=>{
  await page.route('**/listen/567/0',r=>r.fulfill({json:{script:'Sample transcript',error:'Narration unavailable'}}))
  await page.goto('http://127.0.0.1:48126')
  await page.getByText('Botany',{exact:true}).click()
- await page.getByText('Listen in Hinglish').click()
+ await page.getByText('Listen in English').click()
  await expect(page.getByText('Sample transcript')).toBeVisible()
  await page.getByText('Use browser voice').click()
  expect(await page.evaluate(()=>window.reading)).toBe('Sample transcript')

@@ -9,7 +9,7 @@ export function activity(){
  const dates=new Set(read('study-days'))
  dates.add(day(new Date()))
  storageAPI.setItem('study-days',JSON.stringify([...dates]))
- window.dispatchEvent(new Event('learnova-progress'))
+ window.dispatchEvent(new Event('redmind-progress'))
 }
 function streak(){
  const dates=new Set(read('study-days')),d=new Date()
@@ -26,13 +26,13 @@ export function level(c){
  const good=scores.filter(x=>x>=3).length
  return good===scores.length&&read('wins-'+c.id).length===c.modules.length?'Master':good>=6?'Expert':good?'Explorer':'Beginner'
 }
-function Nova({happy}){
+function Clue({happy}){
  return <svg className="nova shrink-0" width="76" height="80" viewBox="0 0 80 80" aria-hidden="true">
- <ellipse cx="40" cy="73" rx="22" ry="4" fill="#b4a3f4"/>
- <g className="float"><path d="M40 22V10" stroke="#392877" strokeWidth="3"/><circle cx="40" cy="9" r="6" fill="#ffac35"/>
- <rect x="7" y="20" width="66" height="47" rx="22" fill="white" stroke="#6643db" strokeWidth="3"/>
- <rect x="14" y="27" width="52" height="31" rx="15" fill="#282051"/>
- <path d={happy?'M22 43q5-10 10 0M48 43q5-10 10 0':'M27 37v6M53 37v6'} stroke="#8ffbe3" strokeWidth="4" strokeLinecap="round" fill="none"/>
+ <ellipse cx="40" cy="73" rx="22" ry="4" fill="#9b4248"/>
+ <g className="float"><path d="M40 22V10" stroke="#a91a24" strokeWidth="3"/><circle cx="40" cy="9" r="6" fill="#ffac35"/>
+ <rect x="7" y="20" width="66" height="47" rx="22" fill="white" stroke="#db2639" strokeWidth="3"/>
+ <rect x="14" y="27" width="52" height="31" rx="15" fill="#211b1b"/>
+ <path d={happy?'M22 43q5-10 10 0M48 43q5-10 10 0':'M27 37v6M53 37v6'} stroke="#ff7175" strokeWidth="4" strokeLinecap="round" fill="none"/>
  <path d="M35 47q5 6 10 0" stroke="white" strokeWidth="2" fill="none"/></g></svg>
 }
 export function Profile({list,count,review,open,post}){
@@ -47,12 +47,12 @@ export function Profile({list,count,review,open,post}){
  try{show((await post('/coach',{topic:(weak?.course||ready||next||list[0]).topic,missed:weak?.missed||[]})).tip)}catch(e){show(e.message)}finally{wait(false)}
  }
  return <section className="panel my-6">
- <div className="flex gap-4 items-center flex-wrap"><Nova happy={!!days}/><div className="flex-1 min-w-36">
- <small>Nova · Study companion</small>
+ <div className="flex gap-4 items-center flex-wrap"><Clue happy={!!days}/><div className="flex-1 min-w-36">
+ <small>Clue · Study companion</small>
  <b>{weak?'Let’s revisit '+weak.missed.join(', '):ready?'You unlocked a module challenge!':next?'Ready for your next lesson?':count?'All lessons complete! Try a perfect quiz.':'Pick a topic to earn your first star.'}</b>
  {(weak||ready||next)&&<button className="block text-violet-700 mt-2" onClick={()=>weak?open(weak.course,weak.i):open(ready||next)}>{weak?'Review lesson':ready?'View skill tree':'Continue learning'} →</button>}</div>
  <div className="flex gap-2 items-center font-bold"><Flame color="#ec6925"/>{days} day{days===1?'':'s'} in a row</div></div>
- {!!list.length&&<div className="mt-4"><button className="text-violet-700 font-semibold" disabled={loading} onClick={coach}>{loading?'Thinking…':'Ask Nova for a drill'}</button><div className="text-xs">Shares the course topic and missed concepts with Gemini.</div><p aria-live="polite">{tip}</p></div>}
+ {!!list.length&&<div className="mt-4"><button className="text-violet-700 font-semibold" disabled={loading} onClick={coach}>{loading?'Thinking…':'Ask Clue for a drill'}</button><div className="text-xs">Shares the course topic and missed concepts with Gemini.</div><p aria-live="polite">{tip}</p></div>}
  <div className="flex gap-2 flex-wrap mt-5">{badges.map(([Icon,title,earned])=><span key={title} className={'inline-flex gap-2 items-center rounded-full text-sm px-3 py-2 '+(earned?'bg-amber-100 text-amber-950':'bg-slate-100 text-slate-600')}><Icon size={17}/>{title}{earned?<Check size={14}/>:<LockKeyhole size={13}/>}</span>)}</div>
  </section>
 }

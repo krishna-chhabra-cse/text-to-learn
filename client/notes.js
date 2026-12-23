@@ -5,15 +5,15 @@ export async function downloadNotes(course,index,questions){
  await document.fonts.load('16px Inter')
  const pdf=new jsPDF({unit:'pt',format:'a4',compress:true})
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
- const purple='#6041ce',ink='#211e41'
+ const purple='#b01426',ink='#201c1b'
  let y=0
  function page(){
   if(y)pdf.addPage()
   pdf.setFillColor(purple).rect(0,0,596,7,'F')
-  pdf.setFont('helvetica','bold').setTextColor(purple).setFontSize(16).text('Learnova',44,44)
+  pdf.setFont('helvetica','bold').setTextColor(purple).setFontSize(16).text('Redmind',44,44)
   pdf.setFontSize(10).text('STUDY NOTES',550,44,{align:'right'})
   pdf.setDrawColor('#ddd7f1').line(44,60,550,60).line(44,793,550,793)
-  pdf.setFont('helvetica','normal').setTextColor(ink).text('Learnova   /   Personal study copy',44,813)
+  pdf.setFont('helvetica','normal').setTextColor(ink).text('Redmind   /   Personal study copy',44,813)
   pdf.text(String(pdf.getNumberOfPages()),550,813,{align:'right'})
   y=90
  }
@@ -78,5 +78,5 @@ export async function downloadNotes(course,index,questions){
   }
  }
  const filename=course.topic.replace(/[^\p{L}\p{N}-]+/gu,'-').slice(0,65)
- pdf.save('Learnova-'+filename+(index===null?'-course':'-lesson-'+(index+1))+'.pdf')
+ pdf.save('Redmind-'+filename+(index===null?'-course':'-lesson-'+(index+1))+'.pdf')
 }

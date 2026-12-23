@@ -3,6 +3,8 @@ import {Features,Theme,Links,Brand} from './Design'
 import MockExam from './MockExam'
 import RichLesson from './RichLesson'
 import Analytics from './Analytics'
+import {Analytics as WebAnalytics} from '@vercel/analytics/react'
+import {SpeedInsights} from '@vercel/speed-insights/react'
 import {Certificate,Verify} from './Certificate'
 import {Library} from './Library'
 import {Downloads,Videos} from './Resources'
@@ -23,12 +25,22 @@ async function post(url,body={}){
  if(!response.ok)throw Error(data.error||'Please retry.')
  return data
 }
+// Use anonymous page names for hash navigation. Never send course IDs or verification links.
+function publicMetric(event){
+ const url=new URL(event.url,location.origin)
+ return {...event,url:url.origin+url.pathname}
+}
+function PageViews({path}){
+ if(!import.meta.env.PROD || !['redmind.cv','www.redmind.cv'].includes(location.hostname))return null
+ return <><WebAnalytics route={path} path={path}/>
+ <SpeedInsights route={path||null} beforeSend={publicMetric}/></>
+}
 function App(){
  const [,update]=state(0)
  useEffect(()=>{
  const refresh=()=>update(v=>v+1)
- window.addEventListener('learnova-progress',refresh)
- return ()=>window.removeEventListener('learnova-progress',refresh)
+ window.addEventListener('redmind-progress',refresh)
+ return ()=>window.removeEventListener('redmind-progress',refresh)
  },[])
  const [list,set]=state([]),[c,select]=state(null),[n,jump]=state(0)
  const [topic,type]=state(''),[busy,wait]=state(true),[error,warn]=state(''),[status,configure]=state(null)
@@ -80,6 +92,7 @@ function App(){
  const review=list.flatMap(course=>lessons(course).map((lesson,i)=>({course,lesson,i,...result(course,i)}))).filter(x=>x.missed?.length).sort((a,b)=>a.score-b.score)
  function go(id){document.getElementById(id)?.scrollIntoView({block:'start'})}
  return <div className="shell">
+ <PageViews path={c?'/lesson/'+(n+1):busy&&location.hash.startsWith('#/courses/')?'':'/'}/>
  <header className={c?'mast reading':'mast'}>
  <Brand home={()=>open(null)}/>
  <Links member={signedIn()} course={c} go={go}/>
@@ -107,8 +120,8 @@ function App(){
  <div id="award">{signedIn()&&<Certificate key={"cert"+c.id} completed={done(c).length} course={c} update={certificate=>patch(c,x=>({...x,certificate}))}/>}</div></>:<>
  <section className={'hero '+(signedIn()?'member':'guest')}>
  <Studio member={signedIn()} list={list} open={open} done={done}/>
- <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><Orbit size={17}/> STUDY STUDIO</div>
- <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5"> {signedIn()?'What will you learn today?':<>Learn it.<br/><em>Make it stick.</em></>}</h1>
+ <div className="relative max-w-xl"><div className="flex gap-2 text-violet-200 font-bold tracking-widest text-xs"><span className="signal"/> STUDY STUDIO</div>
+ <h1 className="text-4xl md:text-5xl font-bold tracking-tight my-5"> {signedIn()?'What will you learn today?':<>Spot the gap.<br/><em>Master it.</em></>}</h1>
  {!signedIn()?<Join/>:<><form onSubmit={build} className="flex flex-wrap sm:flex-nowrap bg-white p-2 rounded-2xl text-slate-900">
  <input className="p-3 min-w-0 grow" aria-label="Course topic" placeholder="Enter a topic, like React Hooks" maxLength={120} value={topic} onChange={e=>type(e.target.value)} required/>
  <button className="primary" disabled={busy}>{busy?'Loading…':'Build course →'}</button></form>
@@ -125,7 +138,7 @@ function App(){
  </div><div id="plan"><Exam list={list} review={review}/>
  {!!review.length&&<section className="panel"><h2>Review next</h2>{review.map(({course,lesson,i,score,missed})=><button key={course.id+'-'+i} onClick={()=>open(course,i)} className="block text-left py-3"><b>{lesson.title} · {score}/4 →</b><p>{course.topic} · {missed.join(' · ')}</p></button>)}</section>}
 </div></>}
- <footer>Learnova <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button></footer></>}
+ <footer>Redmind <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button></footer></>}
  </div>
 }
 function Lesson({c,n,finish,replace}){
@@ -202,7 +215,7 @@ function Quiz({c,n,cached,setQuiz}){
 }
 const root=createRoot(document.getElementById('root'))
 const verifyId=new URLSearchParams(location.search).get('verify')
-if(verifyId)root.render(<Verify id={verifyId}/>)
+if(verifyId)root.render(<><PageViews path="/certificate"/><Verify id={verifyId}/></>)
 else initialize().then(()=>root.render(<App/>)).catch(()=>root.render(<div className="panel">Account unavailable. Check your connection and refresh. <a href="/logout">Sign out</a></div>))
 
 function BrowserVoice({script}){
@@ -213,14 +226,14 @@ function BrowserVoice({script}){
   if(speaking)return play(false)
   warn(false)
   const line=new SpeechSynthesisUtterance(script)
-  line.lang='hi-IN'
+  line.lang='en-US'
   line.onend=()=>play(false)
   line.onerror=e=>{play(false);if(!['canceled','interrupted'].includes(e.error))warn(true)}
   play(true)
   window.speechSynthesis.speak(line)
  }
  return <><button className="underline font-semibold" onClick={toggle}>{speaking?'Stop reading':'Use browser voice'}</button>
- {error&&<p role="alert">Your browser could not read this text. Try a Hindi voice or use the transcript below.</p>}</>
+ {error&&<p role="alert">Your browser could not read this text. Try an English voice or use the transcript below.</p>}</>
 }
 
 function Listen({c,n}){
@@ -234,13 +247,14 @@ function Listen({c,n}){
  return <section className="bg-indigo-950 text-white p-5 rounded-2xl print:hidden">
  <div className="flex gap-3 items-center mb-3">
  <svg width="38" height="32" aria-hidden="true">{[8,18,30,14,24,10].map((h,i)=><rect key={i} x={i*6} y={(32-h)/2} width="3" height={h} rx="2" fill="#c4b5fd"/>)}</svg>
- <b>Hinglish audio</b></div>
- {clip?.audio?<audio className="w-full" controls aria-label="Hinglish explanation" src={'data:audio/mpeg;base64,'+clip.audio}/>:<>
- <p className="text-sm text-indigo-100">Gemini explains this lesson in Hindi and English. ElevenLabs voices the script. Generate up to two new clips daily. Replay saved clips anytime.</p>
- <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in Hinglish'}</button></>}
+ <b>English audio</b></div>
+ {clip?.audio?<audio className="w-full" controls aria-label="English explanation" src={'data:audio/mpeg;base64,'+clip.audio}/>:<>
+ <p className="text-sm text-indigo-100">Gemini explains this lesson in English. Mike narrates it using ElevenLabs. Generate up to two new clips daily. Replay saved clips anytime.</p>
+ <button className="primary" disabled={busy} onClick={load}>{busy?'Preparing audio…':clip?'Retry audio':'Listen in English'}</button></>}
  {clip?.error&&<p role="alert">{clip.error}</p>}
  {clip?.script&&!clip.audio&&<BrowserVoice script={clip.script}/>}
- {clip?.script&&<details className="mt-4" open={!clip.audio}><summary className="cursor-pointer">Transcript</summary><p lang="hi">{clip.script}</p></details>}
+ {clip?.script&&<details className="mt-4" open={!clip.audio}><summary className="cursor-pointer">Transcript</summary><p lang="en">{clip.script}</p></details>}
  </section>
 }
 import './studio.css'
+import './redmind.css'

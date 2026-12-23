@@ -1,4 +1,4 @@
-# Learnova API cost guide
+# Redmind API cost guide
 
 [Project](../README.md) · [Downloadable calculator source](cost-calculator.html)
 
@@ -46,7 +46,7 @@ USD estimates for uncached, standard short prompts. The last three columns reuse
 
 - Text cost = (input tokens × input rate + output tokens × output rate) / 1,000,000. Gemini text alone in this example costs about $0.00929 per session. Each extra 10,000 input tokens from a PDF costs about $0.0025 at the reference rate. PDF chat resends the extracted pages on every question.
 - [ElevenLabs](https://elevenlabs.io/pricing/api) lists Multilingual v2 at $0.08 per 1,000 characters and Flash/Turbo at $0.04. One new 391-character clip adds about $0.03128 or $0.01564 respectively. Replaying the saved clip avoids another generation. With one new Multilingual v2 clip per session, 1,000 sessions would be $40.57 at list rates. With a 75% replay rate the same workload would be about $17.11. Browser speech skips the ElevenLabs call when used on its own.
-- These are volume scenarios, not forecasts. Learnova currently allows ten new clips per day across the app, or at most 300 in 30 days. For 1,000 text sessions spread evenly across that period and 300 new clips, the modelled total is **$18.68**. Account-level caps, credit balances and provider quotas can reduce actual usage.
+- These are volume scenarios, not forecasts. Redmind currently allows ten new clips per day across the app, or at most 300 in 30 days. For 1,000 text sessions spread evenly across that period and 300 new clips, the modelled total is **$18.68**. Account-level caps, credit balances and provider quotas can reduce actual usage.
 - Prices exclude taxes, infrastructure, identity, storage, network traffic, video search, retries and subscriptions. Check [Vercel](https://vercel.com/pricing), [Atlas](https://www.mongodb.com/pricing), [Auth0](https://auth0.com/pricing) and [YouTube quota](https://developers.google.com/youtube/v3/determine_quota_cost) separately. No hosting plan or API provider changed with this comparison.
 
 ## Free options and accuracy checks

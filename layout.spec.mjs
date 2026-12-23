@@ -26,7 +26,16 @@ for(const width of [320,390,768,1024,1440]){
   await page.goto(base)
   await expect(page.getByRole('heading',{name:'React Hooks'})).toBeVisible()
   await fit(page)
+  await page.locator('link[rel=icon]').evaluate(async link=>{
+   const img=new Image()
+   img.src=link.href
+   await img.decode()
+  })
+  await expect(page.getByRole('button',{name:'Redmind',exact:true})).toBeVisible()
+  await expect(page.getByLabel('Switch to light mode')).toBeVisible()
   if(width===1440||width===390)await capture(page,'home-'+width)
+  await page.getByLabel('Switch to light mode').click()
+  await fit(page)
   await page.getByLabel('Switch to dark mode').click()
   await expect(page.getByRole('link',{name:'Sign in',exact:true})).toHaveCount(1)
   const google=page.getByRole('link',{name:'Continue with Google'})

@@ -1,14 +1,9 @@
+import logo from './redmind.png?inline'
 import React,{useState,useEffect} from 'react'
 import {Moon,Sun,Layers,Headphones,ChartNoAxesCombined,Orbit,BookOpen,CalendarDays,ChartSpline} from 'lucide-react'
 
 export function Theme(){
  const [dark,set]=useState(document.documentElement.dataset.theme==='dark')
- useEffect(()=>{
-  const mq=matchMedia('(prefers-color-scheme: dark)')
-  const follow=()=>{try{if(!localStorage.getItem('appearance'))set(mq.matches)}catch{}}
-  mq.addEventListener('change',follow)
-  return ()=>mq.removeEventListener('change',follow)
- },[])
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light'},[dark])
  return <button className="theme" aria-label={dark?'Switch to light mode':'Switch to dark mode'} title={dark?'Light mode':'Dark mode'} onClick={()=>{
   set(!dark)
@@ -16,7 +11,14 @@ export function Theme(){
  }}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
 }
 export function Brand({home}){
- return <button className="brand" onClick={home}><span><Orbit size={24}/></span>Learnova</button>
+ useEffect(()=>{
+  const icon=document.createElement('link')
+  icon.rel='icon'
+  icon.href=logo
+  document.head.append(icon)
+  return ()=>icon.remove()
+ },[])
+ return <button className="brand" onClick={home}><span aria-hidden="true" style={{backgroundImage:"url("+logo+")"}}/>Redmind</button>
 }
 export function Links({course,member,go}){
  const items=course?[['lesson-content','Lesson',BookOpen],...(member?[['practice','Practice',Layers],['challenge','Challenges',ChartSpline],['award','Certificate',Orbit]]:[])]:member?[['library','My courses',BookOpen],['progress','Progress',ChartSpline],['plan','Planner',CalendarDays]]:[['library','Sample course',BookOpen]]
@@ -25,7 +27,7 @@ export function Links({course,member,go}){
 export function Features(){
  return <div className="benefits">{[
  [Layers,'One topic, nine lessons','Start with a question or a PDF. Get a guided course with examples and downloadable notes.'],
- [Headphones,'Listen in Hinglish','Hear a lesson in Hindi and English, then explain it in your own words for feedback.'],
+ [Headphones,'Listen in English','Hear a lesson in English, then explain it in your own words for feedback.'],
  [ChartNoAxesCombined,'Know what to revisit','Take a timed exam, see where you struggled and jump back into the right lesson.']
  ].map(([Icon,title,text])=><div key={title}><span className="tile"><Icon size={22}/></span><h3>{title}</h3><p>{text}</p></div>)}</div>
 }

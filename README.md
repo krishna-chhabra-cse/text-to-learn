@@ -1,17 +1,17 @@
-# Learnova
+# Redmind
 
-[![Learnova CI](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml)
-[**Open Learnova**](https://www.text-to-learn.cv) · [Presentation](docs/Learnova.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
+[![Redmind CI](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-chhabra-cse/text-to-learn/actions/workflows/ci.yml)
+[**Open Redmind**](https://www.text-to-learn.cv) · [Presentation](docs/Redmind.pdf) · [Architecture](docs/architecture.md) · [API cost guide](docs/costs.md)
 
-Learnova turns a topic or a text PDF into a nine-lesson course. Students practice recall, explain an idea to an AI tutor and use their mistakes to choose what to study next.
+Redmind turns a topic or a text PDF into a nine-lesson course. Students practice recall, explain an idea to an AI tutor and use their mistakes to choose what to study next.
 
-![Learnova home with Google sign-in and a React Hooks sample](docs/screenshots/home-1440.png)
+![Redmind home with Google sign-in and a React Hooks sample](docs/screenshots/home-1440.png)
 
 ## Try the learning loop
 
 1. **Explore** the public React Hooks course without signing in. Sign in with Google or email to create and save private materials.
 2. **Build** a course from a topic or a PDF. Each of three modules contains three lessons with objectives, examples and key concepts. Programming lessons support highlighted, copyable snippets.
-3. **Practice** with a lesson quiz, a teach-back exercise or spaced flashcards. Listen in Hinglish, download study notes or find a related video.
+3. **Practice** with a lesson quiz, a teach-back exercise or spaced flashcards. Listen in English, download study notes or find a related video.
 4. **Check understanding** with a 5, 10 or 15 minute mock exam. Review explanations and return to the exact lesson behind each missed question.
 5. **Track progress** in the dashboard. After completing all nine lessons, optionally issue a revocable, shareable completion certificate.
 
@@ -79,7 +79,7 @@ Copy `.env.example` to `.env` without overwriting existing settings. Keep keys o
 | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `SESSION_SECRET` | Auth0 Regular Web Application and a stable, random session secret |
 | `MONGODB_URI` | Atlas cloud sync. Local signed-in development can use SQLite instead |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Generation, coaching, PDF answers and narration scripts |
-| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Optional text-to-speech key and voice override |
+| `ELEVENLABS_API_KEY` | Optional text-to-speech key for Mike (English) |
 | `YOUTUBE_API_KEY` | Optional recommendations. Restrict the key to YouTube Data API v3 |
 | `APP_ORIGIN` | Exact public HTTPS origin for production, without a trailing slash |
 

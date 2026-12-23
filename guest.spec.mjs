@@ -12,7 +12,7 @@ test('public sample is read-only',async({page})=>{
  await expect(page.locator('form,textarea')).toHaveCount(0)
  await page.getByText('React Hooks',{exact:true}).click()
  await expect(page.getByText('Ready to practice?')).toBeVisible()
- await expect(page.getByText(/Start mock exam|Start quiz|Mark complete|Listen in Hinglish|Plan my exam/)).toHaveCount(0)
+ await expect(page.getByText(/Start mock exam|Start quiz|Mark complete|Listen in English|Plan my exam/)).toHaveCount(0)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
 })
 test('lesson bookmarks survive reload, back and forward',async({page})=>{

@@ -1,4 +1,4 @@
-name: Learnova CI
+name: Redmind CI
 on:
   push:
   pull_request:
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: learnova-${{ github.workflow }}-${{ github.ref }}
+  group: redmind-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   checks:
