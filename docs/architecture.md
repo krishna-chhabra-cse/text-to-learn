@@ -54,10 +54,10 @@ The lesson player requests English by default. Students can switch to Hindi or H
 - **Narration** sends a lesson to Gemini and the resulting script to ElevenLabs. Atlas stores finished clips outside the course summary. A repeat request for the same lesson and voice reuses the audio. A transcript and optional browser voice cover provider failures.
 - **Recommendations** send lesson titles and keywords to YouTube when requested. The client also accepts YouTube links and loads the privacy-enhanced embedded player.
 - **Public verification** uses a random credential ID. It returns only the display name, course title, issue date and ID. The server requires all nine completion indices before issuance. Revocation clears the record.
-- **Runtime storage** uses SQLite on disk in local mode and memory on Vercel for short-lived caches, including quizzes. Production persistence requires MongoDB. A cold start can invalidate transient caches.
+- **Runtime storage** uses SQLite on disk in local mode and memory on Vercel for short-lived caches. Signed-in quizzes are saved in MongoDB with their course. Production persistence requires MongoDB. A cold start can invalidate transient caches.
 
 ## Limits and release process
 
-On Vercel, ordinary generation requests share daily limits of 30 per account and 200 across the app. Narration has separate limits of two new successful clips per account and ten globally, with six attempts per account and 30 globally per UTC day. These controls do not replace provider spending limits.
+On Vercel, ordinary generation requests share daily limits of 30 per account and 800 across the app. Narration has separate limits of two new successful clips per account and 60 globally, with six attempts per account and 180 globally per UTC day. These controls do not replace provider spending limits.
 
 [GitHub Actions](../.github/workflows/ci.yml) installs the lockfile, builds the app and runs unit and browser tests. Vercel builds from the connected main branch independently. Member browser tests use a temporary identity. A real Google sign-in and paid provider checks belong in a separate release check.

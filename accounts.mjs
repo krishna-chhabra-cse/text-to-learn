@@ -11,13 +11,19 @@ const hosted=!!process.env.VERCEL
 const origin=process.env.APP_ORIGIN||'http://127.0.0.1:48126'
 const cloud=enabled&&MONGODB_URI?new MongoClient(MONGODB_URI,{serverSelectionTimeoutMS:7000}).db('learnova'):null
 
+// Daily limits. Each can be changed with an environment variable; 0 switches that AI feature off.
+export function cap(name,fallback){
+ const value=process.env[name]
+ return value&&Number(value)>=0?Number(value):fallback
+}
+
 // Reserve before calling providers. Failed attempts only consume the retry budget.
 export async function meteredAudio(usage,owner,generate){
  const day=new Date().toISOString().slice(0,10)
  const held=[]
  let completed=false
  try{
-  for(const [kind,who,limit] of [['attempt',owner,6],['attempt','total',30],['clip',owner,2],['clip','total',10]]){
+  for(const [kind,who,limit] of [['attempt',owner,cap('AUDIO_TRIES_PER_USER',6)],['attempt','total',cap('AUDIO_TRIES_TOTAL',180)],['clip',owner,cap('AUDIO_CLIPS_PER_USER',2)],['clip','total',cap('AUDIO_CLIPS_TOTAL',60)]]){
    const _id=day+':narration:'+kind+':'+who
    const row=await usage.findOneAndUpdate({_id},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
    if(kind==='clip')held.push(_id)
@@ -40,6 +46,15 @@ export function repository(database,owner){
  return {
   async list(){return (await courses.find({owner},{projection:{data:1}}).sort({created:-1}).toArray()).map(x=>({...summary(x.data),id:x._id}))},
   async get(id){return (await courses.findOne({_id:id,owner},{projection:{data:1}}))?.data},
+  // Kept beside the course, like audio clips, so a quiz is generated once and removed with its course.
+  async quiz(id,n,generate){
+   const field='quizzes.'+n
+   const saved=(await courses.findOne({_id:id,owner},{projection:{[field]:1}}))?.quizzes?.[n]
+   if(saved)return saved
+   const data=await generate()
+   await courses.updateOne({_id:id,owner},{$set:{[field]:data}})
+   return data
+  },
   async narration(id,n,voice,generate,language='en'){
    // Preserve existing English clips. Keep translations outside the course document's size limit.
    const translated=language!=='en'
@@ -176,7 +191,7 @@ export function application(db,handler){
   if(hosted&&owner&&req.method==='POST'&&req.path!=='/progress'&&!req.path.startsWith('/certificates/')&&!req.path.startsWith('/listen/')){
    const day=new Date().toISOString().slice(0,10)
    const usage=cloud.collection('dailyUsage')
-   for(const [who,max] of [[owner,30],['total',200]]){
+   for(const [who,max] of [[owner,cap('AI_REQUESTS_PER_USER',30)],['total',cap('AI_REQUESTS_TOTAL',800)]]){
     const row=await usage.findOneAndUpdate({_id:day+':'+who+':false'},{$inc:{count:1}},{upsert:true,returnDocument:'after'})
     if(row.count>max)return res.status(429).json({error:'Daily request limit reached. Try again tomorrow.'})
    }

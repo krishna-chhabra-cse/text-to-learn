@@ -286,7 +286,12 @@ export async function handler(req,res){
  const match=req.url.match(/^\/quiz\/(\d+)\/([0-8])$/)
  if(match&&req.method==='POST'&&req.headers['content-type']==='application/json'){
  const token=req.url
- if(!pending.has(token))pending.set(token,quizFor(Number(match[1]),Number(match[2]),req.course).finally(()=>pending.delete(token)))
+ if(!pending.has(token)){
+  const id=Number(match[1]),n=Number(match[2])
+  const generate=()=>quizFor(id,n,req.course)
+  const task=req.store?.quiz?req.store.quiz(id,n,generate):generate()
+  pending.set(token,task.finally(()=>pending.delete(token)))
+ }
  try{return res.end(await pending.get(token))}
  catch(e){return res.writeHead(502).end(JSON.stringify({error:e.apiStatus===429?'Gemini quota reached. Retry later.':'Quiz unavailable. Check Gemini settings and retry.'}))}
  }

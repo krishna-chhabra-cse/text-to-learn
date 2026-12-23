@@ -129,3 +129,24 @@ test('translated clips are scoped to learner, lesson and language',async()=>{
  assert.equal(clips.size,2)
  assert.equal((await repository(db,'b').narration(1,0,'mike',async()=>({error:'no clip'}),'hi')).error,'no clip')
 })
+
+test('a quiz is generated once and stays with its owner',async()=>{
+ const data={_id:1,owner:'a'}
+ const db={collection:()=>({
+  findOne:({owner})=>owner===data.owner?data:null,
+  updateOne:({owner},op)=>{if(owner===data.owner)data.quizzes={0:op.$set['quizzes.0']}}
+ })}
+ assert.equal(await repository(db,'a').quiz(1,0,async()=>'first'),'first')
+ assert.equal(await repository(db,'a').quiz(1,0,()=>assert.fail()),'first')
+ assert.equal(await repository(db,'b').quiz(1,0,async()=>'other'),'other')
+ assert.equal(data.quizzes[0],'first')
+})
+
+test('daily limits come from the environment, and 0 switches audio off',async()=>{
+ const {cap,meteredAudio}=await import('./accounts.mjs')
+ assert.equal(cap('UNSET_LIMIT',800),800)
+ process.env.AUDIO_CLIPS_TOTAL='0'
+ const usage={findOneAndUpdate:()=>({count:1}),updateMany(){}}
+ assert.equal((await meteredAudio(usage,'a',()=>assert.fail())).limited,true)
+ delete process.env.AUDIO_CLIPS_TOTAL
+})
